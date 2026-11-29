@@ -67,6 +67,7 @@ import javax.swing.JTree;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
+import javax.swing.UIManager;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
 import javax.swing.tree.DefaultTreeSelectionModel;
@@ -273,7 +274,10 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
     final var isDarkTree = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
-    Color accent = isDarkTree ? new Color(0x4C, 0xAF, 0x50) : new Color(0x2E, 0x7D, 0x32);
+    Color selBg = UIManager.getColor("Tree.selectionBackground");
+    if (selBg == null) {
+      selBg = isDarkTree ? new Color(0x26, 0x75, 0xBF) : new Color(0x26, 0x75, 0xBF);
+    }
     Color hoverFill = isDarkTree
         ? new Color(255, 255, 255, 14)
         : new Color(0, 0, 0, 12);
@@ -286,7 +290,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
       boolean isHover = (r == hoverRow);
 
       if (isArmed) {
-        g2.setColor(accent);
+        g2.setColor(selBg);
         g2.fill(new RoundRectangle2D.Float(6, b.y + 1, treeW - 12, b.height - 2, 6, 6));
       } else if (isHover) {
         g2.setColor(hoverFill);
@@ -446,6 +450,10 @@ public class ProjectExplorer extends JTree implements LocaleListener {
       Color fgMain = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(235, 235, 235) : new Color(30, 30, 30); // #EBEBEB in Dark, #1E1E1E in Light
       final var isDarkRow = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
       Color accent = isDarkRow ? new Color(0x4C, 0xAF, 0x50) : new Color(0x2E, 0x7D, 0x32);
+      Color selFg = UIManager.getColor("Tree.selectionForeground");
+      if (selFg == null) {
+        selFg = Color.WHITE;
+      }
 
       label.setFont(plainFont);
 
@@ -475,18 +483,18 @@ public class ProjectExplorer extends JTree implements LocaleListener {
               viewed, isVhdl, tool.getDisplayName(), AppPreferences.getScaled(20));
           if (viewed) {
             circIcon.setColor(accent);
-            label.setForeground(selected ? Color.WHITE : accent);
+            label.setForeground(selected ? selFg : accent);
             label.setFont(boldFont);
           } else {
-            circIcon.setColor(selected ? Color.WHITE : fgMain);
-            label.setForeground(selected ? Color.WHITE : fgMain);
+            circIcon.setColor(selected ? selFg : fgMain);
+            label.setForeground(selected ? selFg : fgMain);
             label.setFont(plainFont);
           }
           label.setIcon(circIcon);
         } else {
           final var icon = ComponentGlyphCache.getIcon(tool, AppPreferences.getScaled(20));
           label.setIcon(icon != null ? icon : new ToolIcon(tool));
-          label.setForeground(selected ? Color.WHITE : fgMain);
+          label.setForeground(selected ? selFg : fgMain);
           label.setFont(plainFont);
         }
 
@@ -518,9 +526,9 @@ public class ProjectExplorer extends JTree implements LocaleListener {
         }
 
         label.setText(text);
-        Icon catIcon = getCategoryIcon(baseName, expanded, selected ? Color.WHITE : fgMain);
+        Icon catIcon = getCategoryIcon(baseName, expanded, selected ? selFg : fgMain);
         label.setIcon(catIcon);
-        label.setForeground(selected ? Color.WHITE : fgMain);
+        label.setForeground(selected ? selFg : fgMain);
         label.setFont(plainFont);
         setToolTipText(null);
       } else {
