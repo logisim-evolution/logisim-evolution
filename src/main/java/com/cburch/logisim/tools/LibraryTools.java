@@ -15,6 +15,7 @@ import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.file.LoadedLibrary;
 import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.gui.generic.OptionPane;
+import com.cburch.logisim.proj.Projects;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,7 +32,7 @@ public final class LibraryTools {
 
   public static void showErrors(String libName, Map<String, String> messages) {
     OptionPane.showMessageDialog(
-        null,
+        Projects.getTopFrame(),
         message(libName, messages),
         S.get("LibLoadErrors") + " " + libName + " !",
         OptionPane.ERROR_MESSAGE);

@@ -35,6 +35,7 @@ import com.cburch.logisim.util.LocaleListener;
 import com.cburch.logisim.util.StringGetter;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
@@ -269,17 +270,18 @@ public class FpgaCommander
     validateButton.setEnabled(enabled);
   }
 
-  public FpgaCommander(Project Main) {
-    MyProject = Main;
-    final var circuitName = Main.getCurrentCircuit().getName();
-    FrequencyPanel = new FpgaClockPanel(Main);
+  public FpgaCommander(Project main) {
+    MyProject = main;
+    final var circuitName = MyProject.getCurrentCircuit().getName();
+    final var frame = MyProject.getFrame();
+    FrequencyPanel = new FpgaClockPanel(MyProject);
     ToolPath.setActionCommand("ToolPath");
     ToolPath.addActionListener(this);
-    MyProject.getFrame().addWindowListener(this);
+    frame.addWindowListener(this);
     FrequencyPanel.updateFrequencyList(circuitName);
     rebuildBoardSelectionPanel();
 
-    panel = new JFrame(Main.getFrame().getGraphicsConfiguration());
+    panel = new JFrame(frame.getGraphicsConfiguration());
     panel.setResizable(false);
     panel.setAlwaysOnTop(false);
     panel.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
@@ -332,7 +334,7 @@ public class FpgaCommander
     localeChanged();
     updateCircuitBoard(circuitName);
 
-    panel.setLocationRelativeTo(Main.getFrame());
+    panel.setLocationRelativeTo(frame);
     panel.toFront();
     panel.setVisible(true);
   }
@@ -395,7 +397,7 @@ public class FpgaCommander
     } else if (e.getActionCommand().equals("Settings")) {
       PreferencesFrame.showFPGAPreferences(MyProject.getFrame());
     } else if (e.getActionCommand().equals("ToolPath")) {
-      selectToolPath(MyBoardInformation.fpga.getVendor());
+      selectToolPath(MyBoardInformation.fpga.getVendor(), panel);
       handleHdlOnly();
     } else if (e.getActionCommand().equals(STOP_REQUESTED)) {
       if (downloader != null) downloader.stop();
@@ -477,7 +479,7 @@ public class FpgaCommander
     }
   }
 
-  public static void selectToolPath(char vendor) {
+  public static void selectToolPath(char vendor, Component parent) {
     String ToolPath = VendorSoftware.getToolPath(vendor);
     if (ToolPath == null) return;
     JFileChooser fc = JFileChoosers.createAt(new File(ToolPath));
@@ -490,7 +492,7 @@ public class FpgaCommander
     int retval;
     boolean ok = false;
     do {
-      retval = fc.showOpenDialog(java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow());
+      retval = fc.showOpenDialog(parent);
       if (retval == JFileChooser.APPROVE_OPTION) {
         File file = fc.getSelectedFile();
         ToolPath = file.getPath();
@@ -501,7 +503,7 @@ public class FpgaCommander
           ok = true;
         } else {
           OptionPane.showMessageDialog(
-              java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(),
+              parent,
               S.get("FpgaToolsNotFound", ToolPath),
               S.get("FpgaGuiSoftwareSelect"),
               OptionPane.ERROR_MESSAGE);

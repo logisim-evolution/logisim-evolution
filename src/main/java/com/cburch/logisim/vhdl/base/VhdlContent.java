@@ -223,7 +223,7 @@ public class VhdlContent extends HdlContent {
       return false;
     }
     OptionPane.showMessageDialog(
-        null, label + ": " + err, S.get("validationParseError"), OptionPane.ERROR_MESSAGE);
+        file.getMainCircuit() == null ? null : file.getMainCircuit().getProject().getFrame(), label + ": " + err, S.get("validationParseError"), OptionPane.ERROR_MESSAGE);
     return true;
   }
 

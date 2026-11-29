@@ -115,13 +115,13 @@ public class DmaAttributes extends AbstractAttributeSet {
       SocSimulationManager socMan = myCirc.getSocSimulationManager();
       if (!socMan.hasSocBusses()) {
         OptionPane.showMessageDialog(
-            null,
+            myCirc.getProject().getFrame(),
             S.get("SocManagerNoBusses"),
             S.get("SocBusSelectAttr"),
             OptionPane.ERROR_MESSAGE);
         return;
       }
-      final var id = socMan.getGuiBusId();
+      final var id = socMan.getGuiBusId(myCirc.getProject().getFrame());
       if (StringUtil.isNotEmpty(id)) {
         final var oldId = myValue.getBusId();
         final var comp = myValue.getComponent();

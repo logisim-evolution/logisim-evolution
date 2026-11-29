@@ -272,7 +272,7 @@ public class BoardEditor implements ActionListener, BaseComponentListenerContrac
     JFileChooser fc = JFileChoosers.createAt(old != null ? new File(old) : null);
     fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
     fc.setDialogTitle(windowName);
-    int retval = fc.showOpenDialog(null);
+    int retval = fc.showOpenDialog(panel);
     String filePath = null;
     if (retval == JFileChooser.APPROVE_OPTION) {
       File file = fc.getSelectedFile();

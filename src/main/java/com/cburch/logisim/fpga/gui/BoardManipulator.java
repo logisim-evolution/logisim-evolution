@@ -397,7 +397,7 @@ public class BoardManipulator extends JPanel implements BaseMouseListenerContrac
         } catch (IOException ex) {
           image = null;
           OptionPane.showMessageDialog(
-              this,
+              ioComps.getParentFrame(),
               S.get("BoardManipLoadError", file.getName()),
               S.get("BoardManipLoad"),
               OptionPane.ERROR_MESSAGE);

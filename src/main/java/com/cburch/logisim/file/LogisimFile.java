@@ -155,7 +155,7 @@ public class LogisimFile extends Library implements LibraryEventSource, CircuitL
       final var newname = event.getCircuit().getName();
       if (isNameInUse(newname, event.getCircuit())) {
         OptionPane.showMessageDialog(
-                main == null ? null : main.getProject().getFrame(),
+                Projects.getTopFrame(),
                 "\"" + newname + "\": " + S.get("circuitNameExists"),
                 "",
                 OptionPane.ERROR_MESSAGE);
