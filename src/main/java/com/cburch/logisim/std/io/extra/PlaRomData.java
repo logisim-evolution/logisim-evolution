@@ -140,7 +140,7 @@ public class PlaRomData implements InstanceData, Cloneable {
       panel.setPreferredSize(
           new Dimension(
               (int) panel.getPreferredSize().getWidth(), (int) (screenSize.height * 0.75)));
-    int ret =
+    final var ret =
         OptionPane.showOptionDialog(
             null,
             panel,
@@ -150,7 +150,8 @@ public class PlaRomData implements InstanceData, Cloneable {
             null,
             this.options,
             null);
-    saveData();
+    if (ret == 0) saveData();
+    else if (ret == 1) clearMatrixValues();
     return ret;
   }
 
