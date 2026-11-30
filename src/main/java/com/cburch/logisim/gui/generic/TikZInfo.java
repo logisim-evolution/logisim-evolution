@@ -1148,6 +1148,7 @@ public class TikZInfo implements Cloneable {
       filled = fill;
       strokeWidth = getStrokeWidth();
       color = getDrawColorString();
+      alpha = (double) drawColor.getAlpha() / 255.0;
       points.clear();
       close = false;
       final var radius = new Point2D.Double();
