@@ -49,7 +49,7 @@ public class RandomHdlGeneratorFactory extends AbstractHdlGeneratorFactory {
         .addWire("s_macHighIn2", 24)
         .addWire("s_busyPipeNext", 2)
         .addRegister("s_currentSeed", 48)
-        .addRegister("s_resetReg", 3)
+        .addRegister("s_resetReg", 3, "001")
         .addRegister("s_multShiftReg", 36)
         .addRegister("s_seedShiftReg", 48)
         .addRegister("s_startReg", 1)

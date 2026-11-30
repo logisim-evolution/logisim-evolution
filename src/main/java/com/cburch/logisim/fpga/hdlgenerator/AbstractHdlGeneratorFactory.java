@@ -102,9 +102,12 @@ public class AbstractHdlGeneratorFactory implements HdlGeneratorFactory {
       // now we add them
       if (maxNameLength > 0) contents.addRemarkBlock("All used signals are defined here");
       final var sortedSignals = new TreeSet<>(mySignals.keySet());
-      for (final var signal : sortedSignals)
-        contents.add("   {{signal}} {{1}}{{2}} : {{3}};", signal, " ".repeat(maxNameLength - signal.length()),
-            mySignals.get(signal));
+      for (final var signal : sortedSignals) {
+        final var defaultValue = myWires.getDefaultValue(signal);
+        final var initSuffix = defaultValue != null ? " := \"" + defaultValue + "\"" : "";
+        contents.add("   {{signal}} {{1}}{{2}} : {{3}}{{4}};", signal, " ".repeat(maxNameLength - signal.length()),
+            mySignals.get(signal), initSuffix);
+      }
       if (maxNameLength > 0) contents.empty();
       contents.add("{{begin}}")
           .add(getModuleFunctionality(theNetlist, attrs).getWithIndent())

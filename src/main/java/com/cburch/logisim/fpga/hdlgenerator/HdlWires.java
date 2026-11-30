@@ -23,11 +23,17 @@ public class HdlWires {
     private final int myType;
     private final String myName;
     private final int myNrOfBits;
+    private final String myDefaultValue;
 
     public Wire(int type, String name, int nrOfBits) {
+      this(type, name, nrOfBits, null);
+    }
+
+    public Wire(int type, String name, int nrOfBits, String defaultValue) {
       myType = type;
       myName = name;
       myNrOfBits = nrOfBits;
+      myDefaultValue = defaultValue;
     }
 
     public boolean isWire() {
@@ -41,6 +47,10 @@ public class HdlWires {
     public int getNrOfBits() {
       return myNrOfBits;
     }
+
+    public String getDefaultValue() {
+      return myDefaultValue;
+    }
   }
 
   private final List<Wire> myWires = new ArrayList<>();
@@ -52,6 +62,11 @@ public class HdlWires {
 
   public HdlWires addRegister(String name, int nrOfBits) {
     myWires.add(new Wire(REGISTER, name, nrOfBits));
+    return this;
+  }
+
+  public HdlWires addRegister(String name, int nrOfBits, String defaultValue) {
+    myWires.add(new Wire(REGISTER, name, nrOfBits, defaultValue));
     return this;
   }
 
@@ -75,6 +90,11 @@ public class HdlWires {
   public int get(String wireName) {
     for (var wire : myWires) if (wire.getName().equals(wireName)) return wire.getNrOfBits();
     throw new ArrayStoreException("Wire or register not contained in structure");
+  }
+
+  public String getDefaultValue(String wireName) {
+    for (var wire : myWires) if (wire.getName().equals(wireName)) return wire.getDefaultValue();
+    return null;
   }
 
   public void removeWires() {
