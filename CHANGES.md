@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed SVG export of non-circular arcs by using the ellipse rotation [#3248] (@qq2514568380).
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
   * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
     as a change, which cleared the VGA display [#3249] (@AbiXnash).
