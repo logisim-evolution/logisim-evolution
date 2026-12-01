@@ -121,7 +121,6 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   private final JPanel mainPanelSuper;
   private final CardPanel mainPanel;
   private final UnifiedHeaderBar headerBar;
-  private double savedSidebarFraction = 0.25;
   // left-side elements
   private final JTabbedPane topTab;
   private final JTabbedPane bottomTab;
@@ -784,13 +783,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   public void toggleSidebar() {
-    double current = mainRegion.getFraction();
-    if (current > 0.05) {
-      savedSidebarFraction = current;
-      mainRegion.setFraction(0.0);
-    } else {
-      mainRegion.setFraction(savedSidebarFraction > 0.05 ? savedSidebarFraction : 0.25);
-    }
+    setExplorerVisible(!isExplorerVisible());
   }
 
   private void placeToolbar() {
