@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the Unified Header Bar leaking listeners on window close, not syncing zoom controls with the appearance  editor, and leaving simulation and zoom controls enabled in VHDL view (@friendsgamingyt611-sys).
   * Fixed SVG export of non-circular arcs by using the ellipse rotation [#3248] (@qq2514568380).
   * Added the missing Spanish translation for the simulation preset selector (@TehmKench).
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
