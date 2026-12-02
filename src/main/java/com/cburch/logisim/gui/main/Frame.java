@@ -81,7 +81,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.Timer;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -106,7 +105,6 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   private static final double DEFAULT_VHDL_CONSOLE_SPLIT = 0.75;
   private static final double MIN_VHDL_CONSOLE_SPLIT = 0.05;
   private static final double MAX_VHDL_CONSOLE_SPLIT = 0.95;
-  private final Timer timer = new Timer();
   private final Project project;
   private final MyProjectListener myProjectListener = new MyProjectListener();
   // GUI elements shared between views
@@ -121,7 +119,6 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   private final JPanel mainPanelSuper;
   private final CardPanel mainPanel;
   private final UnifiedHeaderBar headerBar;
-  private double savedSidebarFraction = 0.25;
   // left-side elements
   private final JTabbedPane topTab;
   private final JTabbedPane bottomTab;
@@ -784,13 +781,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   public void toggleSidebar() {
-    double current = mainRegion.getFraction();
-    if (current > 0.05) {
-      savedSidebarFraction = current;
-      mainRegion.setFraction(0.0);
-    } else {
-      mainRegion.setFraction(savedSidebarFraction > 0.05 ? savedSidebarFraction : 0.25);
-    }
+    setExplorerVisible(!isExplorerVisible());
   }
 
   private void placeToolbar() {
@@ -1109,7 +1100,6 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
     public void windowClosing(WindowEvent e) {
       if (confirmClose(S.get("confirmCloseTitle"))) {
         layoutCanvas.closeCanvas();
-        timer.cancel();
         Frame.this.dispose();
       }
     }
