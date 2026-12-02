@@ -245,12 +245,6 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
     getContentPane().add(mainRegion, BorderLayout.CENTER);
 
     headerBar = new UnifiedHeaderBar(this, project);
-    if (layoutZoomModel != null) {
-      layoutZoomModel.addPropertyChangeListener(
-          com.cburch.logisim.gui.generic.ZoomModel.ZOOM,
-          e -> headerBar.setZoomText((int) (layoutZoomModel.getZoomFactor() * 100) + "%"));
-      headerBar.setZoomText((int) (layoutZoomModel.getZoomFactor() * 100) + "%");
-    }
 
     placeHeaderBar();
     AppPreferences.USE_HEADER_BAR.addPropertyChangeListener(myProjectListener);
@@ -712,6 +706,12 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
 
   public ZoomModel getZoomModel() {
     return layoutZoomModel;
+  }
+
+  public ZoomModel getActiveZoomModel() {
+    return (EDIT_APPEARANCE.equals(getEditorView()) && appearance != null)
+        ? appearance.getZoomModel()
+        : layoutZoomModel;
   }
 
   private void rememberLayoutView(Object active) {
