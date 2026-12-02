@@ -75,6 +75,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
   private final Frame frame;
   private final Project project;
+  private Simulator.StatusListener simListener;
 
   private static final int SIM_ICON_SIZE = 18;
 
@@ -327,7 +328,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private void attachListeners() {
     Simulator sim = project.getSimulator();
     if (sim != null) {
-      sim.addSimulatorListener(new Simulator.StatusListener() {
+      simListener = new Simulator.StatusListener() {
         @Override
         public void simulatorReset(Simulator.Event e) {
           SwingUtilities.invokeLater(UnifiedHeaderBar.this::updateSimControls);
@@ -337,10 +338,22 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         public void simulatorStateChanged(Simulator.Event e) {
           SwingUtilities.invokeLater(UnifiedHeaderBar.this::updateSimControls);
         }
-      });
+      };
+      sim.addSimulatorListener(simListener);
     }
 
     project.addProjectListener(this);
+  }
+
+  public void dispose() {
+    LocaleManager.removeLocaleListener(this);
+    if (project != null) {
+      project.removeProjectListener(this);
+      final var sim = project.getSimulator();
+      if (sim != null && simListener != null) {
+        sim.removeSimulatorListener(simListener);
+      }
+    }
   }
 
   public void updateState() {

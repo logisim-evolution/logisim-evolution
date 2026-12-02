@@ -1109,6 +1109,9 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
     @Override
     public void windowClosed(WindowEvent e) {
       keyboardToolSelection.close();
+      if (headerBar != null) {
+        headerBar.dispose();
+      }
     }
 
     @Override
