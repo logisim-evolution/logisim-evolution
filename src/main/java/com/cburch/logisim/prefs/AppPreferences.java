@@ -577,6 +577,10 @@ public class AppPreferences {
     recentProjects.updateRecent(file);
   }
 
+  public static void removeRecentFile(File file) {
+    recentProjects.removeRecent(file);
+  }
+
   // class variables for maintaining consistency between properties,
   // internal variables, and other classes
   private static Preferences prefs = null;
