@@ -363,14 +363,20 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   }
 
   private void rebindZoomModel() {
-    if (activeZoomModel != null && zoomListener != null) {
-      activeZoomModel.removePropertyChangeListener(ZoomModel.ZOOM, zoomListener);
-    }
-    activeZoomModel = frame != null ? frame.getActiveZoomModel() : null;
-    if (activeZoomModel != null) {
-      if (zoomListener != null) {
+    final var nextModel = frame != null ? frame.getActiveZoomModel() : null;
+    if (activeZoomModel != nextModel) {
+      if (activeZoomModel != null && zoomListener != null) {
+        activeZoomModel.removePropertyChangeListener(ZoomModel.ZOOM, zoomListener);
+      }
+      activeZoomModel = nextModel;
+      if (activeZoomModel != null && zoomListener != null) {
         activeZoomModel.addPropertyChangeListener(ZoomModel.ZOOM, zoomListener);
       }
+    }
+    if (zoomButton != null) {
+      zoomButton.setEnabled(activeZoomModel != null);
+    }
+    if (activeZoomModel != null) {
       setZoomText(Math.round(activeZoomModel.getZoomFactor() * 100) + "%");
     }
   }
@@ -397,6 +403,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     updateTitle();
     updateSimControls();
     updateUndoRedo();
+    rebindZoomModel();
   }
 
   public void updateTitle() {
@@ -412,7 +419,14 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   public void updateSimControls() {
     if (playPauseButton == null || project == null)
       return;
-    Simulator sim = project.getSimulator();
+    final var sim = project.getSimulator();
+    final var canSimulate = sim != null && project.getCircuitState() != null;
+    simStatusLabel.setEnabled(canSimulate);
+    playPauseButton.setEnabled(canSimulate);
+    stepButton.setEnabled(canSimulate);
+    tickHalfButton.setEnabled(canSimulate);
+    tickFullButton.setEnabled(canSimulate);
+    freqButton.setEnabled(canSimulate);
     if (sim != null) {
       boolean ticking = sim.isAutoTicking();
       boolean oscillating = sim.isOscillating();

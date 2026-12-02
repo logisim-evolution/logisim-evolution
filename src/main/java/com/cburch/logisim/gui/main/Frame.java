@@ -709,7 +709,11 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   public ZoomModel getActiveZoomModel() {
-    return (EDIT_APPEARANCE.equals(getEditorView()) && appearance != null)
+    final var view = getEditorView();
+    if (EDIT_HDL.equals(view)) {
+      return null;
+    }
+    return (EDIT_APPEARANCE.equals(view) && appearance != null)
         ? appearance.getZoomModel()
         : layoutZoomModel;
   }
