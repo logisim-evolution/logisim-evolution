@@ -152,6 +152,7 @@ public final class Projects {
     frame.removeWindowListener(listener);
     openProjects.remove(proj);
     proj.getSimulator().shutDown();
+    proj.getLogisimFile().stopAutosaveThread(false);
     propertySupport.firePropertyChange(PROJECT_LIST_PROPERTY, null, null);
   }
 
