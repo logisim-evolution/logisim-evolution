@@ -114,7 +114,7 @@ class OpenRecent extends JMenu implements PropertyChangeListener {
       final var proj = menubar.getSaveProject();
       final var baseProj = menubar.getBaseProject();
       final var parent =
-          (baseProj != null) ? baseProj.getFrame().getCanvas() : menubar.getParentFrame();
+          (baseProj != null) ? baseProj.getFrame() : menubar.getParentFrame();
       final var newProj = ProjectActions.doOpen(parent, baseProj, file);
       // If the current project hasn't been touched and has no file associated
       // with it (i.e. is entirely blank), and the new file was opened
