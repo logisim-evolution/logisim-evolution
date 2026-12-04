@@ -58,8 +58,9 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JSeparator;
 import javax.swing.JSlider;
-import javax.swing.JTextField;
+import javax.swing.JSpinner;
 import javax.swing.JToggleButton;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -576,52 +577,69 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
     double curFactor =
         (frame.getActiveZoomModel() != null) ? frame.getActiveZoomModel().getZoomFactor() : 1.0;
-    int curPercent = (int) Math.round(curFactor * 100.0);
+    int curPercent = Math.min(1000, Math.max(5, (int) Math.round(curFactor * 100.0)));
 
-    JTextField percentField = new JTextField(curPercent + "%", 6);
-    percentField.setHorizontalAlignment(JTextField.RIGHT);
-    percentField.putClientProperty(FlatClientProperties.STYLE, "arc: 6;");
+    JSpinner percentSpinner = new JSpinner(new SpinnerNumberModel(curPercent, 5, 1000, 5));
+    JSpinner.NumberEditor spinnerEditor = new JSpinner.NumberEditor(percentSpinner, "#");
+    percentSpinner.setEditor(spinnerEditor);
+    percentSpinner.putClientProperty(FlatClientProperties.STYLE, "arc: 6;");
+    var percentField = spinnerEditor.getTextField();
+    percentField.setColumns(4);
+    percentField.setHorizontalAlignment(SwingConstants.RIGHT);
+
+    JLabel percentSuffix = new JLabel("%");
+    percentSuffix.putClientProperty(
+        FlatClientProperties.STYLE, "foreground: $Label.disabledForeground;");
 
     topRow.add(zoomLabel, BorderLayout.WEST);
-    topRow.add(percentField, BorderLayout.CENTER);
+    topRow.add(percentSpinner, BorderLayout.CENTER);
+    topRow.add(percentSuffix, BorderLayout.EAST);
     panel.add(topRow);
     panel.add(Box.createVerticalStrut(6));
 
     // Zoom slider: 5% to 1000%
-    JSlider slider = new JSlider(5, 1000, Math.min(1000, Math.max(5, curPercent)));
+    JSlider slider = new JSlider(5, 1000, curPercent);
     slider.putClientProperty(FlatClientProperties.STYLE, "thumbSize: 14,14;");
     panel.add(slider);
     panel.add(Box.createVerticalStrut(8));
 
-    // Connect slider & percentField
-    Runnable applyZoom = () -> {
-      String text = percentField.getText().replace("%", "").trim();
-      try {
-        double val = Double.parseDouble(text);
-        if (val >= 5 && val <= 1000) {
-          if (frame.getActiveZoomModel() != null) {
-            frame.getActiveZoomModel().setZoomFactor(val / 100.0);
-            setZoomText(String.format("%.0f%%", val));
+    // Connect slider & percentSpinner
+    java.util.function.IntConsumer syncZoom =
+        val -> {
+          if (slider.getValue() != val) {
+            slider.setValue(val);
           }
-        }
-      } catch (NumberFormatException ignored) {
-        // Keep current value
-      }
-    };
+          if (((Number) percentSpinner.getValue()).intValue() != val) {
+            percentSpinner.setValue(val);
+          }
+          final var model = frame.getActiveZoomModel();
+          if (model != null) {
+            model.setZoomFactor(val / 100.0);
+            setZoomText(val + "%");
+          }
+        };
 
-    percentField.addActionListener(e -> {
-      applyZoom.run();
-      popover.setVisible(false);
-    });
+    percentSpinner.addChangeListener(
+        e -> syncZoom.accept(((Number) percentSpinner.getValue()).intValue()));
+    slider.addChangeListener(e -> syncZoom.accept(slider.getValue()));
+    percentField.addActionListener(
+        e -> {
+          try {
+            percentSpinner.commitEdit();
+          } catch (java.text.ParseException ignored) {
+            // Keep last valid value
+          }
+          popover.setVisible(false);
+        });
 
-    slider.addChangeListener(e -> {
-      int val = slider.getValue();
-      percentField.setText(val + "%");
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(val / 100.0);
-        setZoomText(val + "%");
-      }
-    });
+    java.awt.event.MouseWheelListener wheelZoom =
+        e -> {
+          int cur = ((Number) percentSpinner.getValue()).intValue();
+          percentSpinner.setValue(Math.min(1000, Math.max(5, cur - e.getWheelRotation() * 5)));
+          e.consume();
+        };
+    percentSpinner.addMouseWheelListener(wheelZoom);
+    slider.addMouseWheelListener(wheelZoom);
 
     popover.add(panel);
     popover.add(new JSeparator());
