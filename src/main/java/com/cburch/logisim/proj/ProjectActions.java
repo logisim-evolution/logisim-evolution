@@ -452,11 +452,19 @@ public final class ProjectActions {
       }
     } catch (LoadFailedException ex) {
       if (!ex.isShown()) {
-        OptionPane.showMessageDialog(
+        final String[] options = {S.get("projOk"), S.get("projRemoveRecentFile")};
+        final int result = OptionPane.showOptionDialog(
             parent,
             S.get("fileOpenError", ex.toString()),
             S.get("fileOpenErrorTitle"),
-            OptionPane.ERROR_MESSAGE);
+            OptionPane.YES_NO_OPTION,
+            OptionPane.ERROR_MESSAGE,
+            null,
+            options,
+            options[0]);
+        if (result == 1) {
+          AppPreferences.removeRecentFile(f);
+        }
       }
       return null;
     }
