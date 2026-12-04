@@ -12,6 +12,7 @@ package com.cburch.logisim.gui.main;
 import com.cburch.logisim.circuit.Simulator;
 import com.cburch.logisim.circuit.SubcircuitFactory;
 import static com.cburch.logisim.gui.Strings.S;
+import com.cburch.logisim.gui.generic.ZoomModel;
 import com.cburch.logisim.gui.icons.symbolic.ChevronDownIcon;
 import com.cburch.logisim.gui.icons.symbolic.PauseIcon;
 import com.cburch.logisim.gui.icons.symbolic.PlayIcon;
@@ -45,6 +46,7 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.beans.PropertyChangeListener;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -75,6 +77,10 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
   private final Frame frame;
   private final Project project;
+  private Simulator.StatusListener simListener;
+  private ZoomModel activeZoomModel;
+  private PropertyChangeListener zoomListener;
+  private PropertyChangeListener editorViewListener;
 
   private static final int SIM_ICON_SIZE = 18;
 
@@ -327,7 +333,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private void attachListeners() {
     Simulator sim = project.getSimulator();
     if (sim != null) {
-      sim.addSimulatorListener(new Simulator.StatusListener() {
+      simListener = new Simulator.StatusListener() {
         @Override
         public void simulatorReset(Simulator.Event e) {
           SwingUtilities.invokeLater(UnifiedHeaderBar.this::updateSimControls);
@@ -337,16 +343,67 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         public void simulatorStateChanged(Simulator.Event e) {
           SwingUtilities.invokeLater(UnifiedHeaderBar.this::updateSimControls);
         }
-      });
+      };
+      sim.addSimulatorListener(simListener);
     }
 
     project.addProjectListener(this);
+
+    if (frame != null) {
+      zoomListener =
+          e -> {
+            if (activeZoomModel != null) {
+              setZoomText(Math.round(activeZoomModel.getZoomFactor() * 100) + "%");
+            }
+          };
+      editorViewListener = e -> rebindZoomModel();
+      frame.addPropertyChangeListener(Frame.EDITOR_VIEW, editorViewListener);
+      rebindZoomModel();
+    }
+  }
+
+  private void rebindZoomModel() {
+    final var nextModel = frame != null ? frame.getActiveZoomModel() : null;
+    if (activeZoomModel != nextModel) {
+      if (activeZoomModel != null && zoomListener != null) {
+        activeZoomModel.removePropertyChangeListener(ZoomModel.ZOOM, zoomListener);
+      }
+      activeZoomModel = nextModel;
+      if (activeZoomModel != null && zoomListener != null) {
+        activeZoomModel.addPropertyChangeListener(ZoomModel.ZOOM, zoomListener);
+      }
+    }
+    if (zoomButton != null) {
+      zoomButton.setEnabled(activeZoomModel != null);
+    }
+    if (activeZoomModel != null) {
+      setZoomText(Math.round(activeZoomModel.getZoomFactor() * 100) + "%");
+    }
+  }
+
+  public void dispose() {
+    LocaleManager.removeLocaleListener(this);
+    if (activeZoomModel != null && zoomListener != null) {
+      activeZoomModel.removePropertyChangeListener(ZoomModel.ZOOM, zoomListener);
+      activeZoomModel = null;
+    }
+    if (frame != null && editorViewListener != null) {
+      frame.removePropertyChangeListener(Frame.EDITOR_VIEW, editorViewListener);
+    }
+    if (project != null) {
+      project.removeProjectListener(this);
+      final var sim = project.getSimulator();
+      if (sim != null && simListener != null) {
+        sim.removeSimulatorListener(simListener);
+      }
+    }
   }
 
   public void updateState() {
     updateTitle();
     updateSimControls();
     updateUndoRedo();
+    rebindZoomModel();
   }
 
   public void updateTitle() {
@@ -362,7 +419,14 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   public void updateSimControls() {
     if (playPauseButton == null || project == null)
       return;
-    Simulator sim = project.getSimulator();
+    final var sim = project.getSimulator();
+    final var canSimulate = sim != null && project.getCircuitState() != null;
+    simStatusLabel.setEnabled(canSimulate);
+    playPauseButton.setEnabled(canSimulate);
+    stepButton.setEnabled(canSimulate);
+    tickHalfButton.setEnabled(canSimulate);
+    tickFullButton.setEnabled(canSimulate);
+    freqButton.setEnabled(canSimulate);
     if (sim != null) {
       boolean ticking = sim.isAutoTicking();
       boolean oscillating = sim.isOscillating();
@@ -510,7 +574,8 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     JLabel zoomLabel = new JLabel(S.get("headerZoomLabel"));
     zoomLabel.putClientProperty(FlatClientProperties.STYLE, "foreground: $Label.disabledForeground;");
 
-    double curFactor = (frame.getZoomModel() != null) ? frame.getZoomModel().getZoomFactor() : 1.0;
+    double curFactor =
+        (frame.getActiveZoomModel() != null) ? frame.getActiveZoomModel().getZoomFactor() : 1.0;
     int curPercent = (int) Math.round(curFactor * 100.0);
 
     JTextField percentField = new JTextField(curPercent + "%", 6);
@@ -534,8 +599,8 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
       try {
         double val = Double.parseDouble(text);
         if (val >= 5 && val <= 1000) {
-          if (frame.getZoomModel() != null) {
-            frame.getZoomModel().setZoomFactor(val / 100.0);
+          if (frame.getActiveZoomModel() != null) {
+            frame.getActiveZoomModel().setZoomFactor(val / 100.0);
             setZoomText(String.format("%.0f%%", val));
           }
         }
@@ -552,8 +617,8 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     slider.addChangeListener(e -> {
       int val = slider.getValue();
       percentField.setText(val + "%");
-      if (frame.getZoomModel() != null) {
-        frame.getZoomModel().setZoomFactor(val / 100.0);
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(val / 100.0);
         setZoomText(val + "%");
       }
     });
@@ -563,20 +628,20 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
     // Presets
     addZoomPresetItem(popover, S.get("headerZoomIn"), () -> {
-      if (frame.getZoomModel() != null) {
-        frame.getZoomModel().setZoomFactor(frame.getZoomModel().getZoomFactor() * 1.2);
-        setZoomText(String.format("%.0f%%", frame.getZoomModel().getZoomFactor() * 100.0));
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(frame.getActiveZoomModel().getZoomFactor() * 1.2);
+        setZoomText(String.format("%.0f%%", frame.getActiveZoomModel().getZoomFactor() * 100.0));
       }
     });
     addZoomPresetItem(popover, S.get("headerZoomOut"), () -> {
-      if (frame.getZoomModel() != null) {
-        frame.getZoomModel().setZoomFactor(frame.getZoomModel().getZoomFactor() / 1.2);
-        setZoomText(String.format("%.0f%%", frame.getZoomModel().getZoomFactor() * 100.0));
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(frame.getActiveZoomModel().getZoomFactor() / 1.2);
+        setZoomText(String.format("%.0f%%", frame.getActiveZoomModel().getZoomFactor() * 100.0));
       }
     });
     addZoomPresetItem(popover, S.get("headerZoomReset"), () -> {
-      if (frame.getZoomModel() != null) {
-        frame.getZoomModel().setZoomFactor(1.0);
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(1.0);
         setZoomText("100%");
       }
     });
@@ -586,14 +651,14 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
       }
     });
     addZoomPresetItem(popover, "50%", () -> {
-      if (frame.getZoomModel() != null) {
-        frame.getZoomModel().setZoomFactor(0.5);
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(0.5);
         setZoomText("50%");
       }
     });
     addZoomPresetItem(popover, "200%", () -> {
-      if (frame.getZoomModel() != null) {
-        frame.getZoomModel().setZoomFactor(2.0);
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(2.0);
         setZoomText("200%");
       }
     });

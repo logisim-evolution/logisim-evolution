@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed Unified Header Bar listener leaks, appearance zoom sync, and VHDL control states [#3264](@friendsgamingyt611-sys).
   * Fixed SVG export of non-circular arcs by using the ellipse rotation [#3248] (@qq2514568380).
   * Added the missing Spanish translation for the simulation preset selector (@TehmKench).
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
