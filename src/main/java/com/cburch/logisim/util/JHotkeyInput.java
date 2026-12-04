@@ -313,7 +313,7 @@ public class JHotkeyInput extends JPanel {
         hotkeyString = InputEvent.getModifiersExText(modifier) + "+" + KeyEvent.getKeyText(code);
       }
       if (!(hotkeyInput.getBoundKeyStroke().metaCheckPass(modifier))) {
-        JOptionPane.showMessageDialog(null, S.get("hotkeyErrMeta",
+        JOptionPane.showMessageDialog(topFrame, S.get("hotkeyErrMeta",
                 InputEvent.getModifiersExText(AppPreferences.hotkeyMenuMask)),
             S.get("hotkeyOptTitle"),
             JOptionPane.ERROR_MESSAGE);
@@ -323,7 +323,7 @@ public class JHotkeyInput extends JPanel {
       String checkPass = AppPreferences.hotkeyCheckConflict(hotkeyInput.boundKeyStroke.getName(),
           code, modifier);
       if (!checkPass.isEmpty()) {
-        JOptionPane.showMessageDialog(null,
+        JOptionPane.showMessageDialog(topFrame,
             checkPass,
             S.get("hotkeyOptTitle"),
             JOptionPane.ERROR_MESSAGE);

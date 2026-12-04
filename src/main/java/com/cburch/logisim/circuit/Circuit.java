@@ -51,6 +51,7 @@ import com.cburch.logisim.util.EventSourceWeakSupport;
 import com.cburch.logisim.util.StringUtil;
 import com.cburch.logisim.vhdl.base.VhdlEntity;
 import java.awt.Graphics;
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -216,7 +217,7 @@ public class Circuit {
         && myFactory instanceof Pin) {
       if (showDialog) {
         final var msg = S.get("ComponentLabelEqualCircuitName");
-        OptionPane.showMessageDialog(null, "\"" + name + "\" : " + msg);
+        OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "\"" + name + "\" : " + msg);
       }
       return false;
     }
@@ -234,7 +235,7 @@ public class Circuit {
       if (CircuitLabelValidator.labelsMatch(comp.getFactory().getName(), name, labelIdentity)) {
         if (showDialog) {
           final var msg = S.get("ComponentLabelNameError");
-          OptionPane.showMessageDialog(null, "\"" + name + "\" : " + msg);
+          OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "\"" + name + "\" : " + msg);
         }
         return true;
       }
@@ -260,7 +261,7 @@ public class Circuit {
         if (CircuitLabelValidator.labelsMatch(Label, name, labelIdentity)) {
           if (showDialog) {
             final var msg = S.get("UsedLabelNameError");
-            OptionPane.showMessageDialog(null, "\"" + name + "\" : " + msg);
+            OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "\"" + name + "\" : " + msg);
           }
           return true;
         }
@@ -972,8 +973,7 @@ public class Circuit {
     // we do not have to check the wires as (1) Wire is a reserved keyword,
     // and (2) they cannot have a label
     if (changed)
-      OptionPane.showMessageDialog(
-          null, "\"" + label + "\" : " + S.get("ComponentLabelCollisionError"));
+      OptionPane.showMessageDialog(proj.getFrame(), "\"" + label + "\" : " + S.get("ComponentLabelCollisionError"));
   }
 
   public void removeCircuitListener(CircuitListener what) {

@@ -546,7 +546,7 @@ public class AddTool extends Tool implements Transferable, PropertyChangeListene
         final var bds = source.getOffsetBounds(base).expand(5);
         matrix.setBounds(bds);
         final var dialog = new MatrixPlacerDialog(matrix,
-            source.getName(), autoLabeler.isActive(canvas.getCircuit()));
+            source.getName(), autoLabeler.isActive(canvas.getCircuit()), canvas.getProject().getFrame());
         var okay = false;
         while (!okay) {
           if (!dialog.execute()) {
@@ -564,7 +564,7 @@ public class AddTool extends Tool implements Transferable, PropertyChangeListene
             autoLabeler.setLabel(label, canvas.getCircuit(), source);
             if (!okay) {
               OptionPane.showMessageDialog(
-                  null,
+                  canvas.getProject().getFrame(),
                   S.get("MatrixPlacerException"),
                   "Matrixplacer",
                   OptionPane.ERROR_MESSAGE);
