@@ -14,9 +14,10 @@ import static com.cburch.logisim.std.Strings.S;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.instance.InstanceData;
+import com.cburch.logisim.proj.Projects;
+import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.LocaleManager;
 import java.awt.Dimension;
-import java.awt.Toolkit;
 import java.util.Arrays;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
@@ -123,7 +124,8 @@ public class PlaRomData implements InstanceData, Cloneable {
   }
 
   public int editWindow() {
-    final var screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+    final var frame = Projects.getTopFrame();
+    final var screenSize = GraphicsUtil.getScreenBounds(frame);
     final var clone = this.clone(); // Temp copy for UI edits only, in case not committing changes
     this.drawing = new PlaRomPanel(clone);
     panel =
@@ -143,7 +145,7 @@ public class PlaRomData implements InstanceData, Cloneable {
               (int) panel.getPreferredSize().getWidth(), (int) (screenSize.height * 0.75)));
     final var ret =
         OptionPane.showOptionDialog(
-            null,
+            frame,
             panel,
             S.get("PlaEditWindowTitel", getSizeString()),
             OptionPane.OK_CANCEL_OPTION,
