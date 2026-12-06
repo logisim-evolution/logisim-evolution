@@ -9,6 +9,7 @@
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
   * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
     as a change, which cleared the VGA display [#3249] (@AbiXnash).
+  * Fixed component icons that don't follow `component icon color` setting [#3270] (@juli-99).
 
 * v5.1.0 (2026-11-26)
   * Fixed multi-bit buses turning black with dark themes when selecting simulation color presets,
