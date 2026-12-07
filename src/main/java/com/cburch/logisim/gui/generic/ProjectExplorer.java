@@ -79,6 +79,8 @@ import javax.swing.tree.TreeSelectionModel;
  */
 public class ProjectExplorer extends JTree implements LocaleListener {
   public static final Color MAGNIFYING_INTERIOR = ColorUtil.MAGNIFYING_INTERIOR;
+  public static final String CURRENT_VIEW_SUFFIX_UNICODE = "●";
+  public static final String CURRENT_VIEW_SUFFIX = "·";
   private static final long serialVersionUID = 1L;
 
   private final Project proj;
