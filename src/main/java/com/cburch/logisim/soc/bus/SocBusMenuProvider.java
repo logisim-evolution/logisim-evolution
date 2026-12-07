@@ -66,9 +66,16 @@ public class SocBusMenuProvider implements ActionListener {
         final var function = info.getFunction();
         switch (function) {
           case SHOW_MEMORY_MAP -> myInfo.get(inst).showMemoryMap(inst);
-          case INSERT_TRANSACTION -> myInfo
+          case INSERT_TRANSACTION -> {
+            var instName = inst.getAttributeValue(StdAttr.LABEL);
+            if (StringUtil.isNullOrEmpty(instName)) {
+              final var loc = inst.getLocation();
+              instName = inst.getFactory().getHDLName(inst.getAttributeSet()) + "@" + loc.getX() + "," + loc.getY();
+            }
+            myInfo
               .get(inst)
-              .insertTransaction(inst, info.getCircuitState(), info.getState(), info.getName());
+              .insertTransaction(inst, info.getCircuitState(), info.getState(), instName);
+          }
           case SHOW_TRACES ->
               myInfo.get(inst).showTraceWindow(inst, info.getState(), info.getHierInfo());
           default ->
@@ -244,29 +251,37 @@ public class SocBusMenuProvider implements ActionListener {
       SocBusInfo info = instance.getAttributeValue(SocBusAttributes.SOC_BUS_ID);
       SocBusStateInfo state = info.getSocSimulationManager().getSocBusState(info.getBusId());
       if (parentFrame != null) parentFrame.addWindowListener(state);
+      state.setLocationRelativeTo(parentFrame);
+      state.toFront();
       state.setVisible(true);
     }
 
     public void insertTransaction(Instance instance, CircuitState circuitState,
                                   SocBusStateInfo.SocBusState state, String name) {
       if (!myInsertionFrames.containsKey(state)) return;
-      if (myInsertionFrames.get(state) == null) {
-        String id = instance.getAttributeSet().getValue(SocBusAttributes.SOC_BUS_ID).getBusId();
-        final var busInfo =
-            instance
-                .getAttributeValue(SocBusAttributes.SOC_BUS_ID)
-                .getSocSimulationManager()
-                .getSocBusState(id);
-        final var gui = new BusTransactionInsertionGui(busInfo, id, circuitState);
-        parentFrame.addWindowListener(gui);
-        gui.setTitle(S.get("SocInsertTransWindowTitle") + " " + name);
-        myInsertionFrames.put(state, gui);
-      }
       final var frame = myInsertionFrames.get(state);
-      frame.setVisible(true);
-      var fstate = frame.getExtendedState();
-      fstate &= ~Frame.ICONIFIED;
-      frame.setExtendedState(fstate);
+      if (frame != null) {
+        final var frameState = frame.getExtendedState();
+        if ((frameState & Frame.ICONIFIED) != 0) {
+          frame.setExtendedState(frameState & ~Frame.ICONIFIED);
+        }
+        frame.toFront();
+        frame.setVisible(true);
+        return;
+      }
+      String id = instance.getAttributeSet().getValue(SocBusAttributes.SOC_BUS_ID).getBusId();
+      final var busInfo =
+          instance
+              .getAttributeValue(SocBusAttributes.SOC_BUS_ID)
+              .getSocSimulationManager()
+              .getSocBusState(id);
+      final var gui = new BusTransactionInsertionGui(busInfo, id, circuitState);
+      parentFrame.addWindowListener(gui);
+      gui.setTitle(S.get("SocInsertTransWindowTitle") + " " + name);
+      gui.setLocationRelativeTo(parentFrame);
+      gui.toFront();
+      gui.setVisible(true);
+      myInsertionFrames.put(state, gui);
     }
 
     public void showTraceWindow(Instance instance, SocBusStateInfo.SocBusState state,
@@ -314,14 +329,17 @@ public class SocBusMenuProvider implements ActionListener {
         myTraceFrame.add(scroll);
 
         final var scaledWidth = AppPreferences.getScaled(SocBusStateInfo.BLOCK_WIDTH);
-        // FIXME: arbitrary set base heigh
+        // FIXME: arbitrary set base height
         final var scaledHeight = AppPreferences.getScaled(320);
         myTraceFrame.setSize(scaledWidth, scaledHeight);
+        myTraceFrame.setLocationRelativeTo(parentFrame);
       }
+      final var frameState = myTraceFrame.getExtendedState();
+      if ((frameState & Frame.ICONIFIED) != 0) {
+        myTraceFrame.setExtendedState(frameState & ~Frame.ICONIFIED);
+      }
+      myTraceFrame.toFront();
       myTraceFrame.setVisible(true);
-      var fstate = myTraceFrame.getExtendedState();
-      fstate &= ~Frame.ICONIFIED;
-      myTraceFrame.setExtendedState(fstate);
     }
 
     public void destroyTraceWindow() {

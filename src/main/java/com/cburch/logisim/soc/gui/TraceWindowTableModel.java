@@ -163,7 +163,7 @@ public class TraceWindowTableModel extends AbstractTableModel
   }
 
   @Override
-  public void fireCanged(SocBusState item) {
+  public void fireChanged(SocBusState item) {
     if (myTraceList.containsKey(item) && myTraceList.get(item) != null) fireTableDataChanged();
   }
 
