@@ -72,9 +72,7 @@ public class SocBusMenuProvider implements ActionListener {
               final var loc = inst.getLocation();
               instName = inst.getFactory().getHDLName(inst.getAttributeSet()) + "@" + loc.getX() + "," + loc.getY();
             }
-            myInfo
-              .get(inst)
-              .insertTransaction(inst, info.getCircuitState(), info.getState(), instName);
+            myInfo.get(inst).insertTransaction(inst, info.getCircuitState(), info.getState(), instName);
           }
           case SHOW_TRACES ->
               myInfo.get(inst).showTraceWindow(inst, info.getState(), info.getHierInfo());
