@@ -32,28 +32,17 @@ import com.cburch.logisim.gui.icons.symbolic.CircuitGlyphIcon;
 import com.cburch.logisim.gui.main.ComponentGlyphCache;
 import com.formdev.flatlaf.FlatClientProperties;
 
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.geom.Path2D;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseMotionAdapter;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
@@ -89,7 +78,6 @@ public class ProjectExplorer extends JTree implements LocaleListener {
   private final DeleteAction deleteAction = new DeleteAction();
   private Listener listener = null;
   private Tool haloedTool = null;
-  private int hoverRow = -1;
 
   public ProjectExplorer(Project proj, boolean showMouseTools) {
     this(proj, showMouseTools, true);
@@ -168,184 +156,47 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     setToggleClickCount(0);
     setRowHeight(AppPreferences.getScaled(24));
     setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
-    putClientProperty(FlatClientProperties.STYLE, "showCellFocusIndicator: false; rowHeight: 24; wideSelection: true;");
-
-    configureTreeUi();
-
-    addMouseMotionListener(new MouseMotionAdapter() {
-      @Override
-      public void mouseMoved(MouseEvent e) {
-        int row = getRowForLocation(e.getX(), e.getY());
-        if (row != hoverRow) {
-          hoverRow = row;
-          repaint();
-        }
-      }
-    });
-
-    addMouseListener(new MouseAdapter() {
-      @Override
-      public void mouseExited(MouseEvent e) {
-        if (hoverRow != -1) {
-          hoverRow = -1;
-          repaint();
-        }
-      }
-    });
+    putClientProperty(
+        FlatClientProperties.STYLE,
+        "showCellFocusIndicator: false; rowHeight: 24; wideSelection: true; "
+            + "selectionArc: 6; selectionInsets: 1,6,1,6;");
   }
 
-  private void configureTreeUi() {
-    setUI(new javax.swing.plaf.basic.BasicTreeUI() {
-      @Override
-      protected void installDefaults() {
-        super.installDefaults();
-        setLeftChildIndent(AppPreferences.getScaled(16));
-        setRightChildIndent(0);
-        if (tree != null) {
-          tree.setOpaque(false);
-        }
+  @Override
+  protected void paintComponent(Graphics g) {
+    super.paintComponent(g);
+    final Rectangle clip = g.getClipBounds();
+    if (clip == null || getRowCount() == 0) {
+      return;
+    }
+    final int firstRow = Math.max(0, getClosestRowForLocation(0, clip.y));
+    final int lastRow = Math.min(getRowCount() - 1, getClosestRowForLocation(0, clip.y + clip.height));
+    final int indentOffset = AppPreferences.getScaled(10);
+    g.setColor(
+        AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
+            ? new Color(255, 255, 255, 42)
+            : new Color(0, 0, 0, 36));
+    for (int r = firstRow; r <= lastRow; r++) {
+      final TreePath path = getPathForRow(r);
+      if (path == null || path.getPathCount() <= 2) {
+        continue;
       }
-
-      @Override
-      protected boolean isLocationInExpandControl(TreePath path, int mouseX, int mouseY) {
-        if (path == null || treeModel.isLeaf(path.getLastPathComponent())) {
-          return false;
-        }
-        final var b = getPathBounds(tree, path);
-        if (b == null) return false;
-        final var cx = b.x - AppPreferences.getScaled(10);
-        final var cy = b.y + b.height / 2;
-        final var hitRadius = AppPreferences.getScaled(12);
-        return Math.abs(mouseX - cx) <= hitRadius && Math.abs(mouseY - cy) <= hitRadius;
+      final Rectangle pb = getPathBounds(path.getParentPath());
+      final Rectangle rb = getRowBounds(r);
+      if (pb != null && rb != null) {
+        final int x = pb.x - indentOffset;
+        g.drawLine(x, rb.y, x, rb.y + rb.height);
       }
-
-      @Override
-      protected void paintExpandControl(
-          Graphics g,
-          Rectangle clip,
-          Insets ins,
-          Rectangle b,
-          TreePath path,
-          int row,
-          boolean expanded,
-          boolean hasBeen,
-          boolean leaf) {
-        if (leaf) return;
-        final var g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setStroke(new BasicStroke(AppPreferences.getScaled(1.6f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        boolean isSel = tree != null && tree.isRowSelected(row);
-        Color chevronColor = isSel
-            ? Color.WHITE
-            : (AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(184, 191, 198) : new Color(74, 74, 74));
-        g2.setColor(chevronColor);
-
-        int cx = b.x - AppPreferences.getScaled(10);
-        int cy = b.y + b.height / 2;
-        final var p = new Path2D.Float();
-        float arm = AppPreferences.getScaled(3.0f);
-        if (expanded) {
-          p.moveTo(cx - arm, cy - arm * 0.5f);
-          p.lineTo(cx, cy + arm * 0.7f);
-          p.lineTo(cx + arm, cy - arm * 0.5f);
-        } else {
-          p.moveTo(cx - arm * 0.5f, cy - arm);
-          p.lineTo(cx + arm * 0.7f, cy);
-          p.lineTo(cx - arm * 0.5f, cy + arm);
-        }
-        g2.draw(p);
-        g2.dispose();
-      }
-    });
-    setOpaque(false);
+    }
   }
 
   @Override
   public void updateUI() {
     super.updateUI();
-    configureTreeUi();
     if (renderer != null) {
       SwingUtilities.updateComponentTreeUI(renderer);
     }
     repaint();
-  }
-
-  @Override
-  protected void paintComponent(Graphics g) {
-    final var g2 = (Graphics2D) g.create();
-    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-    final var isDarkTree = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
-    Color selBg = UIManager.getColor("Tree.selectionBackground");
-    if (selBg == null) {
-      selBg = isDarkTree ? new Color(0x26, 0x75, 0xBF) : new Color(0x26, 0x75, 0xBF);
-    }
-    Color hoverFill = isDarkTree
-        ? new Color(255, 255, 255, 14)
-        : new Color(0, 0, 0, 12);
-    int treeW = getWidth();
-
-    for (int r = 0; r < getRowCount(); r++) {
-      Rectangle b = getRowBounds(r);
-      if (b == null) continue;
-      boolean isArmed = isRowSelected(r);
-      boolean isHover = (r == hoverRow);
-
-      if (isArmed) {
-        g2.setColor(selBg);
-        g2.fill(new RoundRectangle2D.Float(6, b.y + 1, treeW - 12, b.height - 2, 6, 6));
-      } else if (isHover) {
-        g2.setColor(hoverFill);
-        g2.fill(new RoundRectangle2D.Float(6, b.y + 1, treeW - 12, b.height - 2, 6, 6));
-      }
-    }
-
-    // Vertical Tree Indent Guide Lines
-    int rowCount = getRowCount();
-    if (rowCount > 0) {
-      final Map<TreePath, int[]> spans = new LinkedHashMap<>();
-      for (int r = 0; r < rowCount; r++) {
-        TreePath path = getPathForRow(r);
-        if (path == null) continue;
-        for (TreePath anc = path.getParentPath(); anc != null && anc.getPathCount() >= 2; anc = anc.getParentPath()) {
-          int ancRow = getRowForPath(anc);
-          if (ancRow >= 0 && isExpanded(anc)) {
-            int[] span = spans.get(anc);
-            if (span == null) {
-              Rectangle pb = getRowBounds(ancRow);
-              int cx = (pb != null) ? (pb.x - AppPreferences.getScaled(10)) : -1;
-              spans.put(anc, new int[]{ancRow, r, cx});
-            } else {
-              span[1] = r;
-            }
-          }
-        }
-      }
-
-      Color guideColor = isDarkTree ? new Color(255, 255, 255, 42) : new Color(0, 0, 0, 36);
-      g2.setColor(guideColor);
-      g2.setStroke(new BasicStroke(1.0f));
-
-      for (int[] span : spans.values()) {
-        int ancRow = span[0];
-        int lastRow = span[1];
-        int cx = span[2];
-        if (cx < 0 || lastRow <= ancRow) continue;
-
-        Rectangle startB = getRowBounds(ancRow);
-        Rectangle endB = getRowBounds(lastRow);
-        if (startB == null || endB == null) continue;
-
-        int startY = startB.y + startB.height;
-        int endY = endB.y + endB.height / 2;
-        if (endY > startY) {
-          g2.drawLine(cx, startY, cx, endY);
-        }
-      }
-    }
-
-    g2.dispose();
-    super.paintComponent(g);
   }
 
   public void setFilterText(String text) {
@@ -421,9 +272,6 @@ public class ProjectExplorer extends JTree implements LocaleListener {
 
     private static final long serialVersionUID = 1L;
     private final JLabel label = new JLabel();
-    private boolean isCurrentCircuit = false;
-    private boolean isHovered = false;
-    private boolean isRowSelected = false;
 
     MyCellRenderer() {
       super(new BorderLayout());
@@ -444,10 +292,6 @@ public class ProjectExplorer extends JTree implements LocaleListener {
         boolean hasFocus) {
       final var plainFont = AppPreferences.getScaledFont(tree.getFont()).deriveFont(Font.PLAIN);
       final var boldFont = new Font(plainFont.getFontName(), Font.BOLD, plainFont.getSize());
-
-      isRowSelected = selected;
-      isHovered = (row == hoverRow);
-      isCurrentCircuit = false;
 
       Color fgMain = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(235, 235, 235) : new Color(30, 30, 30); // #EBEBEB in Dark, #1E1E1E in Light
       final var isDarkRow = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
@@ -478,7 +322,6 @@ public class ProjectExplorer extends JTree implements LocaleListener {
         }
 
         if (isCircuit) {
-          isCurrentCircuit = viewed;
           final var fact = ((AddTool) tool).getFactory(false);
           final boolean isVhdl = fact instanceof VhdlEntity;
           CircuitGlyphIcon circIcon = new CircuitGlyphIcon(
