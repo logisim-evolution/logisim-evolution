@@ -14,6 +14,7 @@ import static com.cburch.logisim.gui.Strings.S;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.std.wiring.ProbeAttributes;
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.prefs.PreferenceChangeEvent;
 
@@ -80,7 +81,7 @@ public class PrefMonitorBooleanConvert extends PrefMonitorBoolean {
           Object[] options = {S.get("OptionYes"), S.get("OptionNo")};
           int ret =
               OptionPane.showOptionDialog(
-                  null,
+                  KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(),
                   S.get("OptionConvertAllPinsProbes", e.getValue().getDisplayGetter().toString()),
                   S.get("OptionConvertAll"),
                   OptionPane.YES_NO_OPTION,

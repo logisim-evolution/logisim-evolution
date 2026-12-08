@@ -577,6 +577,10 @@ public class AppPreferences {
     recentProjects.updateRecent(file);
   }
 
+  public static void removeRecentFile(File file) {
+    recentProjects.removeRecent(file);
+  }
+
   // class variables for maintaining consistency between properties,
   // internal variables, and other classes
   private static Preferences prefs = null;
@@ -842,6 +846,11 @@ public class AppPreferences {
     resetThemeColor(TABLE_CURSOR_COLOR);
     resetThemeColor(TABLE_HIGHLIGHT_COLOR);
     resetThemeColor(TABLE_SELECTION_COLOR);
+    resetSimulationColors();
+  }
+
+  // Restores only the current theme's simulation colors.
+  public static void resetSimulationColors() {
     resetThemeColor(TRUE_COLOR);
     resetThemeColor(FALSE_COLOR);
     resetThemeColor(UNKNOWN_COLOR);
