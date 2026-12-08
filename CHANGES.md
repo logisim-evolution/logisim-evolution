@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Add (v)hdl support for the floating point Comparator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Classificator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Adder component (@zOnlyKroks)
   * Fixed Unified Header Bar listener leaks, appearance zoom sync, and VHDL control states [#3264](@friendsgamingyt611-sys).
