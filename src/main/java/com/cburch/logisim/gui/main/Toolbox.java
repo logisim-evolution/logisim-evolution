@@ -92,7 +92,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
   private final JToggleButton btnList;
 
   private final JTextField searchField;
-  private final JButton clearSearchBtn;
 
   private final CardLayout cardLayout;
   private final JPanel cardsPanel;
@@ -311,9 +310,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
       }
     });
 
-    clearSearchBtn = new JButton("✕");
-    clearSearchBtn.setVisible(false);
-
     searchField.getDocument().addDocumentListener(new DocumentListener() {
       @Override
       public void insertUpdate(DocumentEvent e) {
@@ -331,9 +327,7 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
       }
 
       private void update() {
-        final var txt = searchField.getText();
-        clearSearchBtn.setVisible(!txt.isEmpty());
-        model.setSearchQuery(txt);
+        model.setSearchQuery(searchField.getText());
       }
     });
 
@@ -525,14 +519,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     repaint();
   }
 
-  public void setEditorView(String view) {
-    if (btnAppearance != null) {
-      boolean isApp = Frame.EDIT_APPEARANCE.equals(view);
-      btnAppearance.setSelected(isApp);
-      btnAppearance.setToolTipText(isApp ? S.get("projectEditCircuitLayoutItem") : S.get("projectEditAppearanceTip"));
-    }
-  }
-
   public void updateActionButtons() {
     final var cur = (proj != null) ? proj.getCurrentCircuit() : null;
 
@@ -619,30 +605,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     }
   }
 
-  public JButton getBtnAddCircuit() {
-    return btnAddCircuit;
-  }
-
-  public JButton getBtnAddVhdl() {
-    return btnAddVhdl;
-  }
-
-  public JButton getBtnMoveUp() {
-    return btnMoveUp;
-  }
-
-  public JButton getBtnMoveDown() {
-    return btnMoveDown;
-  }
-
-  public JToggleButton getBtnAppearance() {
-    return btnAppearance;
-  }
-
-  public JButton getBtnDelete() {
-    return btnDelete;
-  }
-
   @Override
   public void viewModeChanged(String newMode) {
     if (AppPreferences.EXPLORER_VIEW_TILES.equals(newMode)) {
@@ -664,9 +626,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
   public void projectChanged(ProjectEvent event) {
     updateProjectTitle();
     updateActionButtons();
-    if (circuitsList != null) {
-      circuitsList.refresh();
-    }
   }
 
   @Override
@@ -674,9 +633,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     updateProjectTitle();
     updateLibrariesCount();
     updateActionButtons();
-    if (circuitsList != null) {
-      circuitsList.refresh();
-    }
   }
 
   @Override
@@ -702,20 +658,10 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
       setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, borderSubtle));
     }
     if (libHeaderLabel != null) {
-      Color libMuted = UIManager.getColor("Surface.mutedText");
-      if (libMuted == null) libMuted = UIManager.getColor("Chrome.mutedText");
+      Color libMuted = UIManager.getColor("Label.disabledForeground");
       if (libMuted == null) libMuted = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(0x9E, 0x9E, 0x9E) : new Color(0x5A, 0x5D, 0x66);
       libHeaderLabel.setForeground(libMuted);
       updateLibrariesCount();
-    }
-    if (circuitsList != null) {
-      circuitsList.updateUI();
-    }
-    if (tileView != null) {
-      tileView.updateUI();
-    }
-    if (toolbox != null) {
-      toolbox.updateUI();
     }
     if (projectTitleLabel != null) {
       updateProjectTitle();

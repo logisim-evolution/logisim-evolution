@@ -25,13 +25,11 @@ public class TileView extends JPanel {
 
   private static final long serialVersionUID = 1L;
 
-  private final ToolboxModel model;
   private final CategoryTabs tabs;
   private final TileGrid grid;
 
   public TileView(ToolboxModel model) {
     super(new BorderLayout());
-    this.model = model;
     setOpaque(false);
 
     grid = new TileGrid(model);
@@ -58,20 +56,5 @@ public class TileView extends JPanel {
 
   public void selectCategory(String cat) {
     tabs.setActiveCategory(cat);
-  }
-
-  public String getActiveCategory() {
-    return tabs.getActiveCategory();
-  }
-
-  @Override
-  public void updateUI() {
-    super.updateUI();
-    if (tabs != null) {
-      tabs.updateUI();
-    }
-    if (grid != null) {
-      grid.updateUI();
-    }
   }
 }

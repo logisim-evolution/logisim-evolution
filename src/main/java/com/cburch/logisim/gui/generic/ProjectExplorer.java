@@ -293,8 +293,8 @@ public class ProjectExplorer extends JTree implements LocaleListener {
       final var plainFont = AppPreferences.getScaledFont(tree.getFont()).deriveFont(Font.PLAIN);
       final var boldFont = new Font(plainFont.getFontName(), Font.BOLD, plainFont.getSize());
 
-      Color fgMain = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(235, 235, 235) : new Color(30, 30, 30); // #EBEBEB in Dark, #1E1E1E in Light
       final var isDarkRow = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
+      Color fgMain = isDarkRow ? new Color(235, 235, 235) : new Color(30, 30, 30); // #EBEBEB in Dark, #1E1E1E in Light
       Color accent = isDarkRow ? new Color(0x4C, 0xAF, 0x50) : new Color(0x2E, 0x7D, 0x32);
       Color selFg = UIManager.getColor("Tree.selectionForeground");
       if (selFg == null) {
@@ -371,8 +371,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
         }
 
         label.setText(text);
-        Icon catIcon = getCategoryIcon(baseName, expanded, selected ? selFg : fgMain);
-        label.setIcon(catIcon);
+        label.setIcon(baseName != null ? moduleLibraryIcon : null);
         label.setForeground(selected ? selFg : fgMain);
         label.setFont(plainFont);
         setToolTipText(null);
@@ -385,16 +384,6 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     }
 
     private final VectorBaseIcon moduleLibraryIcon = new com.cburch.logisim.gui.icons.symbolic.CategoryModuleIcon();
-
-    private Icon getCategoryIcon(String name, boolean expanded, Color color) {
-      if (name == null) return null;
-      return moduleLibraryIcon;
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      super.paintComponent(g);
-    }
   }
 
   private class MyListener

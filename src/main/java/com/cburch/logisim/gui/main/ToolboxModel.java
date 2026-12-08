@@ -45,7 +45,6 @@ public class ToolboxModel implements ProjectListener, LibraryListener, PropertyC
   private final List<Listener> listeners = new ArrayList<>();
   private String searchQuery = "";
   private String viewMode;
-  private String activeCategory = "Gates";
 
   public ToolboxModel(Project proj, Frame frame) {
     this.proj = proj;
@@ -102,16 +101,6 @@ public class ToolboxModel implements ProjectListener, LibraryListener, PropertyC
       for (final var l : listeners) {
         l.filterChanged(searchQuery);
       }
-    }
-  }
-
-  public String getActiveCategory() {
-    return activeCategory;
-  }
-
-  public void setActiveCategory(String cat) {
-    if (cat != null && !cat.equals(activeCategory)) {
-      activeCategory = cat;
     }
   }
 
