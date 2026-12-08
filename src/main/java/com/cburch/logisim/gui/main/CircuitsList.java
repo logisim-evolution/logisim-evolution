@@ -96,6 +96,8 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
     scrollPane.getViewport().setOpaque(false);
     scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
     scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+    scrollPane.getVerticalScrollBar().setUnitIncrement(AppPreferences.getScaled(26));
+    scrollPane.getVerticalScrollBar().setBlockIncrement(AppPreferences.getScaled(130));
     scrollPane.putClientProperty("JScrollPane.smoothScrolling", true);
 
     add(scrollPane, BorderLayout.CENTER);
@@ -257,6 +259,11 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
 
   @Override
   public void toolArmed(Tool tool) {
+    for (final var comp : itemsPanel.getComponents()) {
+      if (comp instanceof CircuitRow row) {
+        row.updateRowColors(model.isCircuitActive(row.tool), row.tool == tool);
+      }
+    }
     repaint();
   }
 
@@ -450,8 +457,6 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
       final var isActive = model.isCircuitActive(tool);
       final var isHovered = (hoveredTool == tool);
       final var isArmed = (model.getArmedTool() == tool);
-
-      updateRowColors(isActive, isArmed);
 
       if (isArmed) {
         // Selected/clicked circuit gets a crisp neutral monochrome outlined rectangle border
