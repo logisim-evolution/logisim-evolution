@@ -14,6 +14,7 @@ import static com.cburch.logisim.std.Strings.S;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.instance.InstanceData;
+import com.cburch.logisim.proj.Projects;
 import com.cburch.logisim.util.LocaleManager;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -152,7 +153,7 @@ public class ProgrammableGeneratorState implements InstanceData, Cloneable {
     scrollable.getVerticalScrollBar().setUnitIncrement(13);
     int option =
         OptionPane.showOptionDialog(
-            null,
+            Projects.getTopFrame(),
             scrollable,
             S.getter("ProgrammableGeneratorComponent").toString(),
             OptionPane.OK_CANCEL_OPTION,

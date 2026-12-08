@@ -4,6 +4,25 @@
 
 * @dev (????-??-??)
   * Add (v)hdl support for the floating point Comparator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Classificator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Adder component (@zOnlyKroks)
+  * Fixed Unified Header Bar listener leaks, appearance zoom sync, and VHDL control states [#3264](@friendsgamingyt611-sys).
+  * Fixed SVG export of non-circular arcs by using the ellipse rotation [#3248] (@qq2514568380).
+  * Added the missing Spanish translation for the simulation preset selector (@TehmKench).
+  * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
+  * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
+    as a change, which cleared the VGA display [#3249] (@AbiXnash).
+
+* v5.1.0 (2026-11-26)
+  * Fixed multi-bit buses turning black with dark themes when selecting simulation color presets,
+    and replaced the preset buttons with a dropdown in Simulation Preferences(@friendsgamingyt611-sys).
+  * Fixed the Unified Header Bar not displaying or listing VHDL entities (@friendsgamingyt611-sys).
+  * Fixed the Int to FP component rounding some integers wider than 53 bits one step wrong when
+    converting them to 32 bit floats (@emincan2000).
+  * Drew the internal logic diagram of TTL 74161 (@Vadimatorik).
+  * Fixed the FP Round component turning values beyond the long range, infinities and NaN into
+    9.223372036854776E18 or 0 in its truncate and round modes (@emincan2000).
+  * Added missing cache instructions of the NIOS-V g CPU to be able to simulate the programs in the SOC environment (@BFH-ktt1).
   * Drew the internal logic diagram of TTL 74365 (@Vadimatorik).
   * Drew the internal logic diagram of TTL 74138 (@Vadimatorik).
   * Drew the internal logic diagram of TTL 74266 (@Vadimatorik).
