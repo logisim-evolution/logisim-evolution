@@ -33,6 +33,7 @@ import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.tools.Tool;
+import com.cburch.logisim.util.HorizontalSplitPane;
 import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -351,7 +352,7 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     listCard.setOpaque(false);
 
     circuitsList = new CircuitsList(model);
-    listCard.add(circuitsList, BorderLayout.NORTH);
+    circuitsList.setMinimumSize(new Dimension(0, AppPreferences.getScaled(26)));
 
     toolbox = new ProjectExplorer(proj, false, false);
     toolbox.setListener(new ToolboxManip(proj, toolbox));
@@ -385,8 +386,12 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
 
     treeContainer.add(libHeaderBox, BorderLayout.NORTH);
     treeContainer.add(treeScroll, BorderLayout.CENTER);
+    treeContainer.setMinimumSize(new Dimension(0, AppPreferences.getScaled(26)));
 
-    listCard.add(treeContainer, BorderLayout.CENTER);
+    final var splitPane = new HorizontalSplitPane(circuitsList, treeContainer, 0.20);
+    splitPane.setFractionBounds(0.01, 0.99);
+    splitPane.setOpaque(false);
+    listCard.add(splitPane, BorderLayout.CENTER);
 
     cardsPanel.add(listCard, AppPreferences.EXPLORER_VIEW_LIST);
 

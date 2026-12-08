@@ -26,8 +26,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
@@ -102,16 +100,6 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
 
     add(scrollPane, BorderLayout.CENTER);
 
-    addComponentListener(new ComponentAdapter() {
-      @Override
-      public void componentResized(ComponentEvent e) {
-        final var circuits = model != null ? model.getCircuits() : null;
-        if (circuits != null && circuits.size() > 5) {
-          revalidate();
-        }
-      }
-    });
-
     updateBorder();
     model.addListener(this);
     initSimulatorListener();
@@ -182,45 +170,11 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
 
   private void updateBorder() {
     Color divColor = getSeparatorBorderColor();
-    setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, divColor));
     if (headerBox != null) {
       headerBox.setBorder(BorderFactory.createCompoundBorder(
           BorderFactory.createMatteBorder(1, 0, 0, 0, divColor),
           BorderFactory.createEmptyBorder(6, 12, 4, 12)));
     }
-  }
-
-  @Override
-  public Dimension getPreferredSize() {
-    final var superSize = super.getPreferredSize();
-    final var circuits = model != null ? model.getCircuits() : null;
-    final int count = circuits != null ? circuits.size() : 0;
-
-    final int headerH = headerBox != null ? headerBox.getPreferredSize().height : AppPreferences.getScaled(26);
-    final int rowH = AppPreferences.getScaled(24);
-    final int spacing = AppPreferences.getScaled(2);
-    final int padding = AppPreferences.getScaled(10);
-    final int triggerCount = 5;
-
-    int computedH;
-    if (count <= triggerCount) {
-      computedH = headerH + count * (rowH + spacing) + padding;
-    } else {
-      final int baseH = headerH + triggerCount * (rowH + spacing) + padding;
-      final double extraLog = AppPreferences.getScaled(22) * Math.log(1.0 + (count - triggerCount));
-
-      // Viewport-relative ceiling: allocate up to 40% of parent height (if not, fallback to scaled 230)
-      final var parent = getParent();
-      final int parentH = (parent != null && parent.getHeight() > 0)
-          ? parent.getHeight()
-          : (getRootPane() != null ? (int) (getRootPane().getHeight() * 0.5) : 0);
-      final int maxCap = (parentH > 0)
-          ? Math.max(baseH, (int) (parentH * 0.40))
-          : AppPreferences.getScaled(230);
-
-      computedH = (int) Math.min(baseH + extraLog, maxCap);
-    }
-    return new Dimension(superSize.width, computedH);
   }
 
   @Override
@@ -243,14 +197,6 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
     for (final var tool : circuits) {
       itemsPanel.add(new CircuitRow(tool));
       itemsPanel.add(Box.createVerticalStrut(AppPreferences.getScaled(2)));
-    }
-
-    final int triggerCount = 5;
-    if (scrollPane != null) {
-      scrollPane.setVerticalScrollBarPolicy(
-          circuits.size() > triggerCount
-              ? ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED
-              : ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
     }
 
     revalidate();
