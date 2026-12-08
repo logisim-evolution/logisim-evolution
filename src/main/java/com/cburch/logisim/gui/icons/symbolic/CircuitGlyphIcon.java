@@ -24,25 +24,19 @@ public class CircuitGlyphIcon extends VectorBaseIcon {
 
   private boolean isCurrentCircuit;
   private final boolean isVhdl;
-  private final String entityName;
 
   public CircuitGlyphIcon(boolean isCurrentCircuit) {
-    this(isCurrentCircuit, false, "main", AppPreferences.getScaled(20));
+    this(isCurrentCircuit, false, AppPreferences.getScaled(20));
   }
 
   public CircuitGlyphIcon(boolean isCurrentCircuit, int size) {
-    this(isCurrentCircuit, false, "main", size);
+    this(isCurrentCircuit, false, size);
   }
 
   public CircuitGlyphIcon(boolean isCurrentCircuit, boolean isVhdl, int size) {
-    this(isCurrentCircuit, isVhdl, isVhdl ? "VHDL" : "main", size);
-  }
-
-  public CircuitGlyphIcon(boolean isCurrentCircuit, boolean isVhdl, String entityName, int size) {
     super(size);
     this.isCurrentCircuit = isCurrentCircuit;
     this.isVhdl = isVhdl;
-    this.entityName = entityName != null ? entityName : (isVhdl ? "VHDL" : "main");
   }
 
   public void setCurrentCircuit(boolean current) {
@@ -101,20 +95,6 @@ public class CircuitGlyphIcon extends VectorBaseIcon {
       if (i < 2) {
         g2.drawLine(chipX + chipW, py, Math.round(chipX + chipW + pinLen), py);
       }
-    }
-
-    // 4. Inverted label text inside the solid bottom bar
-    final var isDark = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
-    Color textCol = isDark ? new Color(0x22, 0x22, 0x22) : Color.WHITE;
-    g2.setColor(textCol);
-    Font f = g2.getFont().deriveFont(Font.BOLD, Math.max(7.0f, s * 0.20f));
-    try {
-      TextLayout tl = new TextLayout(entityName, f, g2.getFontRenderContext());
-      float tx = chipX + (chipW - (float) tl.getBounds().getWidth()) / 2.0f;
-      float ty = barY + (barH + (float) tl.getAscent() - (float) tl.getDescent()) / 2.0f;
-      tl.draw(g2, tx, ty);
-    } catch (Exception ignored) {
-      // Fallback
     }
   }
 

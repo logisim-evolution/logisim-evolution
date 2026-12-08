@@ -266,8 +266,7 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
       final var isArmed = (model.getArmedTool() == tool);
       final var fact = tool.getFactory(false);
       final boolean isVhdl = fact instanceof VhdlEntity;
-      final String name = tool.getDisplayName();
-      icon = new CircuitGlyphIcon(isActive, isVhdl, name, AppPreferences.getScaled(20));
+      icon = new CircuitGlyphIcon(isActive, isVhdl, AppPreferences.getScaled(20));
 
       label = new JLabel(tool.getDisplayName(), icon, SwingConstants.LEFT) {
         @Override

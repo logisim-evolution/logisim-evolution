@@ -325,7 +325,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
           final var fact = ((AddTool) tool).getFactory(false);
           final boolean isVhdl = fact instanceof VhdlEntity;
           CircuitGlyphIcon circIcon = new CircuitGlyphIcon(
-              viewed, isVhdl, tool.getDisplayName(), AppPreferences.getScaled(20));
+              viewed, isVhdl, AppPreferences.getScaled(20));
           if (viewed) {
             circIcon.setColor(accent);
             label.setForeground(selected ? selFg : accent);

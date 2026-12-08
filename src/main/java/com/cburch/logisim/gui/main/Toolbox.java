@@ -137,9 +137,14 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.X_AXIS));
     titleBox.setOpaque(false);
 
-    final var projIcon = new CircuitGlyphIcon(false);
-    Color fgMuted = new Color(154, 160, 168);
-    projIcon.setColor(fgMuted);
+    final var projIcon = new CircuitGlyphIcon(false, AppPreferences.getScaled(20));
+    Color fgMain = UIManager.getColor("Label.foreground");
+    if (fgMain == null) {
+      fgMain = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
+          ? new Color(245, 245, 245)
+          : new Color(38, 40, 44);
+    }
+    projIcon.setColor(fgMain);
 
     projectTitleLabel = new JLabel() {
       @Override
