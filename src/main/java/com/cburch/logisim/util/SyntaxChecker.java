@@ -15,6 +15,7 @@ import com.cburch.logisim.fpga.designrulecheck.CorrectLabel;
 import com.cburch.logisim.fpga.hdlgenerator.HdlGeneratorFactory;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.prefs.AppPreferences;
+import java.awt.KeyboardFocusManager;
 import java.util.regex.Pattern;
 
 public final class SyntaxChecker {
@@ -81,7 +82,7 @@ public final class SyntaxChecker {
   public static boolean isVariableNameAcceptable(String val, String hdlType, Boolean showDialog) {
     final var message = getErrorMessage(val, hdlType);
     if (message != null && showDialog) {
-      OptionPane.showMessageDialog(null, message.concat("\n" + S.get("variableNameNotAcceptable")));
+      OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), message.concat("\n" + S.get("variableNameNotAcceptable")));
     }
     return message == null;
   }

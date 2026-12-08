@@ -16,6 +16,7 @@ import com.cburch.logisim.fpga.hdlgenerator.Hdl;
 import com.cburch.logisim.fpga.hdlgenerator.HdlGeneratorFactory;
 import com.cburch.logisim.fpga.hdlgenerator.Vhdl;
 import com.cburch.logisim.gui.generic.OptionPane;
+import java.awt.KeyboardFocusManager;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -135,12 +136,12 @@ public class CorrectLabel {
     if ((hdlType == null || HdlGeneratorFactory.VHDL.equals(hdlType))
         && Vhdl.VHDL_KEYWORDS.contains(label.toLowerCase(Locale.ROOT))) {
       ret = true;
-      if (showDialog) OptionPane.showMessageDialog(null, S.get("VHDLKeywordNameError"));
+      if (showDialog) OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), S.get("VHDLKeywordNameError"));
     } else if (hdlType == null && VERILOG_KEYWORDS.contains(label.toLowerCase(Locale.ROOT))) {
-      if (showDialog) OptionPane.showMessageDialog(null, S.get("VerilogKeywordNameError"));
+      if (showDialog) OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), S.get("VerilogKeywordNameError"));
       ret = true;
     } else if (HdlGeneratorFactory.VERILOG.equals(hdlType) && VERILOG_KEYWORDS.contains(label)) {
-      if (showDialog) OptionPane.showMessageDialog(null, S.get("VerilogKeywordNameError"));
+      if (showDialog) OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), S.get("VerilogKeywordNameError"));
       ret = true;
     }
     return ret;
