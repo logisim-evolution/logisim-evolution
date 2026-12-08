@@ -47,7 +47,7 @@ public class FpgaOptions extends OptionsPanel {
     public void actionPerformed(ActionEvent ae) {
       Object source = ae.getSource();
       if (source == WorkSpaceButton) {
-        selectWorkSpace(frame);
+        selectWorkSpace(getPreferencesFrame());
       }
     }
 
@@ -91,12 +91,10 @@ public class FpgaOptions extends OptionsPanel {
   private JCheckBox SuppressGated;
   private JCheckBox SuppressOpen;
   private JCheckBox vhdlKeywordUpperCase;
-  private final PreferencesFrame frame;
   private final PrefOptionList HDL_Used;
 
   public FpgaOptions(PreferencesFrame frame) {
     super(frame);
-    this.frame = frame;
     AppPreferences.getPrefs().addPreferenceChangeListener(myListener);
 
     WorkSpacePath = new JTextField(32);
@@ -150,9 +148,9 @@ public class FpgaOptions extends OptionsPanel {
     gbc.gridy++;
     add(getReporterOptions(), gbc);
     gbc.gridy++;
-    add(getEditCols(), gbc);
+    add(getEditCols(frame), gbc);
     gbc.gridy++;
-    add(getMapCols(), gbc);
+    add(getMapCols(frame), gbc);
     localeChanged();
   }
 
@@ -187,7 +185,7 @@ public class FpgaOptions extends OptionsPanel {
     return ReportPan;
   }
 
-  private JPanel getEditCols() {
+  private JPanel getEditCols(PreferencesFrame frame) {
     editPan = new JPanel();
     editPan.setLayout(new GridBagLayout());
     GridBagConstraints gbc = new GridBagConstraints();
@@ -217,7 +215,7 @@ public class FpgaOptions extends OptionsPanel {
     return editPan;
   }
 
-  private JPanel getMapCols() {
+  private JPanel getMapCols(PreferencesFrame frame) {
     mapPan = new JPanel();
     mapPan.setLayout(new GridBagLayout());
     GridBagConstraints gbc = new GridBagConstraints();
@@ -290,7 +288,7 @@ public class FpgaOptions extends OptionsPanel {
     fc.setDialogTitle(S.get("FpgaGuiWorkspacePath"));
     boolean ValidWorkpath = false;
     while (!ValidWorkpath) {
-      int retval = fc.showOpenDialog(null);
+      int retval = fc.showOpenDialog(parentComponent);
       if (retval != JFileChooser.APPROVE_OPTION) return;
       if (fc.getSelectedFile().getAbsolutePath().contains(" ")) {
         OptionPane.showMessageDialog(

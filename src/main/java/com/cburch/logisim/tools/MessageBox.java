@@ -11,6 +11,7 @@ package com.cburch.logisim.tools;
 
 import com.cburch.logisim.gui.generic.OptionPane;
 import java.awt.Dimension;
+import java.awt.KeyboardFocusManager;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
@@ -45,9 +46,9 @@ public class MessageBox {
 
       final var scrollPane = new JScrollPane(textArea);
       scrollPane.setPreferredSize(new Dimension(640, 480));
-      OptionPane.showMessageDialog(null, scrollPane, title, type);
+      OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), scrollPane, title, type);
     } else {
-      OptionPane.showMessageDialog(null, description, title, type);
+      OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), description, title, type);
     }
   }
 }

@@ -405,7 +405,7 @@ class XmlReader {
       if (sourceVersion.compareTo(new LogisimVersion(2, 7, 2)) < 0) {
         isEvolutionFile = true;
         OptionPane.showMessageDialog(
-            null,
+            proj.getFrame(),
             // FIXME: hardcoded string
             """
                 You are opening a file created with original Logisim code.

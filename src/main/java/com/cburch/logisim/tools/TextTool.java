@@ -32,6 +32,7 @@ import com.cburch.logisim.util.StringUtil;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
@@ -195,6 +196,22 @@ public class TextTool extends Tool implements PropertyChangeListener {
 
   public TextEditActions getTextEditActions() {
     return caret instanceof TextEditActions actions ? actions : null;
+  }
+
+  public Rectangle getCaretBounds(Graphics graphics) {
+    return caret == null ? null : caret.getCaretBounds(graphics);
+  }
+
+  public String getCaretText() {
+    return caret == null ? "" : caret.getText();
+  }
+
+  public int getInsertPositionOffset() {
+    return caret == null ? 0 : caret.getInsertPositionOffset();
+  }
+
+  public String getSelectedText() {
+    return caret == null ? null : caret.getSelectedText();
   }
 
   @Override

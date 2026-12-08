@@ -19,7 +19,6 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Value;
-import com.cburch.logisim.gui.icons.ArithmeticIcon;
 import com.cburch.logisim.gui.main.Frame;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceFactory;
@@ -65,27 +64,24 @@ public class PlaRom extends InstanceFactory {
 
     @Override
     public java.awt.Component getCellEditor(Window source, String value) {
-      Project proj = null;
-      if (source instanceof Frame) proj = ((Frame) source).getProject();
-      PlaRomData data = null;
-      if (this.state != null) data = getPlaRomData(state);
-      else if (this.instance != null && this.circ != null) {
-        data = getPlaRomData(instance, circ);
+      final var proj = source instanceof Frame ? ((Frame) source).getProject() : null;
+      Instance instance = null;
+      if (proj != null && proj.getCircuitState() != null) {
+        for (final var comp : proj.getSelection().getComponents()) {
+          if (comp.getFactory() instanceof PlaRom) {
+            instance = Instance.getInstanceFor(comp);
+            break;
+          }
+        }
       }
-      ContentsCell ret = new ContentsCell(data);
-      // call mouse click function and open edit window
+      if (instance == null) return new ContentsCell(null);
+      final var data = getPlaRomData(instance, proj.getCircuitState());
+      final var ret = new ContentsCell(data);
       ret.mouseClicked(null);
-      // if something changed
-      if (this.state != null
-          && !data.getSavedData().equals(state.getAttributeValue(CONTENTS_ATTR))) {
-        state.fireInvalidated();
-        state.getAttributeSet().setValue(CONTENTS_ATTR, data.getSavedData());
-        if (proj != null) proj.getLogisimFile().setDirty(true);
-      } else if (this.instance != null
-          && !data.getSavedData().equals(instance.getAttributeValue(CONTENTS_ATTR))) {
+      if (!data.getSavedData().equals(instance.getAttributeValue(CONTENTS_ATTR))) {
         instance.fireInvalidated();
         instance.getAttributeSet().setValue(CONTENTS_ATTR, data.getSavedData());
-        if (proj != null) proj.getLogisimFile().setDirty(true);
+        proj.getLogisimFile().setDirty(true);
       }
       return ret;
     }
@@ -126,8 +122,7 @@ public class PlaRom extends InstanceFactory {
 
     @Override
     public void mouseClicked(MouseEvent e) {
-      if (data == null) return;
-      if (data.editWindow() == 1) data.clearMatrixValues();
+      if (data != null) data.editWindow();
     }
   }
 
@@ -165,7 +160,7 @@ public class PlaRom extends InstanceFactory {
     public void actionPerformed(ActionEvent evt) {
       PlaRomData data = PlaRom.getPlaRomData(instance, circState);
       if (evt.getSource() == edit) {
-        if (data.editWindow() == 1) data.clearMatrixValues();
+        data.editWindow();
       } else if (evt.getSource() == clear) data.clearMatrixValues();
       // if something changed
       if (!data.getSavedData().equals(instance.getAttributeValue(CONTENTS_ATTR))) {
