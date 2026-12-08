@@ -13,6 +13,7 @@ import static com.cburch.logisim.vhdl.Strings.S;
 
 import com.cburch.hdl.HdlModel;
 import com.cburch.logisim.gui.generic.OptionPane;
+import com.cburch.logisim.proj.Projects;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -132,8 +133,10 @@ public class BlifContentComponent extends HdlContent {
     } catch (Exception ex) {
       // important for debugging!
       ex.printStackTrace();
+      final var frame = Projects.getTopFrame();
+      final var proj = frame == null ? null : frame.getProject();
       OptionPane.showMessageDialog(
-          null, ex.getMessage(), S.get("validationParseError"), OptionPane.ERROR_MESSAGE);
+          HdlContentAttribute.getContentEditor(frame, this, proj), ex.getMessage(), S.get("validationParseError"), OptionPane.ERROR_MESSAGE);
       return false;
     }
 

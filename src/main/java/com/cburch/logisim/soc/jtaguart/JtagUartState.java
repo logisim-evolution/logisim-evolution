@@ -23,6 +23,7 @@ import com.cburch.logisim.soc.pio.PioState.PioRegState;
 import com.cburch.logisim.util.StringUtil;
 import java.util.ArrayList;
 import java.util.LinkedList;
+import java.util.Objects;
 
 public class JtagUartState implements SocBusSlaveInterface {
 
@@ -223,7 +224,7 @@ public class JtagUartState implements SocBusSlaveInterface {
   }
 
   public boolean setWriteIrqThreshold(Integer val) {
-    if (writeIrqThreshold == val) return false;
+    if (Objects.equals(writeIrqThreshold, val)) return false;
     writeIrqThreshold = val;
     return true;
   }
@@ -235,7 +236,7 @@ public class JtagUartState implements SocBusSlaveInterface {
   }
 
   public boolean setReadIrqThreshold(Integer val) {
-    if (readIrqThreshold == val) return false;
+    if (Objects.equals(readIrqThreshold, val)) return false;
     readIrqThreshold = val;
     return true;
   }

@@ -22,7 +22,7 @@ plugins {
   java
   application
   id("com.gradleup.shadow") version "9.6.1"
-  id("org.sonarqube") version "7.5.0.8588"
+  id("org.sonarqube") version "7.6.0.18749"
 }
 
 repositories {
@@ -43,7 +43,7 @@ application {
 
 dependencies {
   implementation("javax.help:javahelp:2.0.05")
-  implementation("com.fifesoft:rsyntaxtextarea:4.0.1")
+  implementation("com.fifesoft:rsyntaxtextarea:4.0.2")
   implementation("net.sf.nimrod:nimrod-laf:1.2")
   implementation("org.drjekyll:colorpicker:2.0.1")
   implementation("at.swimmesberger:swingx-core:1.6.8")
@@ -61,7 +61,7 @@ dependencies {
 
   testImplementation(platform("org.junit:junit-bom:6.1.3"))
   testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
-  testImplementation("org.mockito:mockito-junit-jupiter:5.24.0")
+  testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
   testImplementation("org.hamcrest:hamcrest:3.0")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
