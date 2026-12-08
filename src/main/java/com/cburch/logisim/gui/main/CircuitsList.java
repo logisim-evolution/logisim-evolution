@@ -144,8 +144,7 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
   }
 
   private Color getMutedHeaderColor() {
-    Color fgMuted = UIManager.getColor("Surface.mutedText");
-    if (fgMuted == null) fgMuted = UIManager.getColor("Chrome.mutedText");
+    Color fgMuted = UIManager.getColor("Label.disabledForeground");
     if (fgMuted == null) {
       fgMuted = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(0x9E, 0x9E, 0x9E) : new Color(0x5A, 0x5D, 0x66);
     }
@@ -156,9 +155,6 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
     Color c = UIManager.getColor("Separator.foreground");
     if (c == null) {
       c = UIManager.getColor("Component.borderColor");
-    }
-    if (c == null) {
-      c = UIManager.getColor("Surface.borderSubtle");
     }
     if (c == null) {
       c = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())

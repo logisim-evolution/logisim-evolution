@@ -110,9 +110,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
       c = UIManager.getColor("Component.borderColor");
     }
     if (c == null) {
-      c = UIManager.getColor("Surface.borderSubtle");
-    }
-    if (c == null) {
       c = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
           ? new Color(0x59, 0x5C, 0x5E)
           : new Color(0xD5, 0xDA, 0xE2);
@@ -153,12 +150,9 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
         if (proj != null && proj.getLogisimFile() != null && proj.getLogisimFile().isDirty()) {
           final var g2 = (Graphics2D) g.create();
           g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-          Color warn = UIManager.getColor("Chrome.warning");
-          if (warn == null) {
-            warn = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
-                ? new Color(0xE5, 0xA5, 0x0A)
-                : new Color(0xB8, 0x7D, 0x00);
-          }
+          Color warn = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
+              ? new Color(0xE5, 0xA5, 0x0A)
+              : new Color(0xB8, 0x7D, 0x00);
           g2.setColor(warn);
           int dotSize = AppPreferences.getScaled(6);
           int textW = getFontMetrics(getFont()).stringWidth(getText());
@@ -382,8 +376,7 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
 
     libHeaderLabel = new JLabel("LIBRARIES");
     libHeaderLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, AppPreferences.getScaled(11)));
-    Color libMuted = UIManager.getColor("Surface.mutedText");
-    if (libMuted == null) libMuted = UIManager.getColor("Chrome.mutedText");
+    Color libMuted = UIManager.getColor("Label.disabledForeground");
     if (libMuted == null) libMuted = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(0x9E, 0x9E, 0x9E) : new Color(0x5A, 0x5D, 0x66);
     libHeaderLabel.setForeground(libMuted);
     updateLibrariesCount();
@@ -457,9 +450,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
         super.paintComponent(g);
         final var g2 = (Graphics2D) g.create();
         Color c = UIManager.getColor("Separator.foreground");
-        if (c == null) {
-          c = UIManager.getColor("Chrome.subtleBorderColor");
-        }
         if (c == null) {
           c = UIManager.getColor("Component.borderColor");
         }

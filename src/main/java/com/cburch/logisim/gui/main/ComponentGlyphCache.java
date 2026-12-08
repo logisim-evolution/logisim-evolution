@@ -63,11 +63,8 @@ public class ComponentGlyphCache {
 
     final var name = tool.getDisplayName();
     final var isDark = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
-    // adapt component color
-    final var adapt = false;
-    final var paletteKind = "default";
     final var scale = AppPreferences.getScaled(1.0f);
-    final var cacheKey = name + "@" + targetSize + "@" + (int) (scale * 100) + "@" + isDark + "@" + adapt + "@" + paletteKind;
+    final var cacheKey = name + "@" + targetSize + "@" + (int) (scale * 100) + "@" + isDark;
 
     var cached = cache.get(cacheKey);
     if (cached != null) {
