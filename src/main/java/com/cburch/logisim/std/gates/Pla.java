@@ -104,6 +104,10 @@ class Pla extends InstanceFactory {
     public PlaTable parse(String str) {
       return PlaTable.parse(str);
     }
+
+    @Override public boolean isSingleSelectionOnly() {
+      return true;
+    }
   }
 
   private static class PLAAttributes extends AbstractAttributeSet {

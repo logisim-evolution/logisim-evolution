@@ -60,33 +60,37 @@ public class RamAttributes extends AbstractAttributeSet {
           new AttributeOption[] {BUS_WITH_BYTEENABLES, BUS_WITHOUT_BYTE_ENABLES});
   static final Attribute<Boolean> CLEAR_PIN =
       Attributes.forBoolean("clearpin", S.getter("RamClearPin"));
-  static final Attribute<Instance> EDIT_CONTENTS =
-    new Attribute<>("editcontents", S.getter("romContentsAttr")) {
-      @Override
-      public java.awt.Component getCellEditor(Window source, Instance instance) {
-        if (source instanceof Frame frame && instance != null && instance.getFactory() instanceof Ram ram) {
-          final var menu = new MemMenu(ram, instance);
-          menu.configureMenu(new JPopupMenu(), frame.getProject());
-          menu.doEdit();
+  static final Attribute<Instance> CONTENTS_ATTR =
+      new Attribute<>("editcontents", S.getter("romContentsAttr")) {
+        @Override
+        public java.awt.Component getCellEditor(Window source, Instance instance) {
+          if (source instanceof Frame frame && instance != null && instance.getFactory() instanceof Ram ram) {
+            final var menu = new MemMenu(ram, instance);
+            menu.configureMenu(new JPopupMenu(), frame.getProject());
+            menu.doEdit();
+          }
+          return new JLabel(toDisplayString(instance));
         }
-        return new JLabel(toDisplayString(instance));
-      }
 
-      @Override
-      public Instance parse(String value) {
-        return null;
-      }
+        @Override
+        public Instance parse(String value) {
+          return null;
+        }
 
-      @Override
-      public String toDisplayString(Instance value) {
-        return S.get("romContentsValue");
-      }
+        @Override
+        public String toDisplayString(Instance value) {
+          return value == null ? S.get("romPlaceToEdit") : S.get("romContentsValue");
+        }
 
-      @Override
-      public boolean isToSave() {
-        return false;
-      }
-    };
+        @Override
+        public boolean isToSave() {
+          return false;
+        }
+
+        @Override public boolean isSingleSelectionOnly() {
+          return true;
+        }
+      };
   private final ArrayList<Attribute<?>> myAttributes = new ArrayList<>();
 
   private BitWidth addrBits = BitWidth.create(8);
@@ -157,7 +161,7 @@ public class RamAttributes extends AbstractAttributeSet {
       changes |= !myAttributes.contains(Mem.LINE_ATTR);
       changes |= !myAttributes.contains(Mem.ALLOW_MISALIGNED);
     }
-    newList.add(EDIT_CONTENTS);
+    newList.add(CONTENTS_ATTR);
     newList.add(StdAttr.LABEL);
     newList.add(StdAttr.LABEL_FONT);
     newList.add(StdAttr.LABEL_VISIBILITY);
@@ -238,7 +242,7 @@ public class RamAttributes extends AbstractAttributeSet {
     if (attr == Mem.ALLOW_MISALIGNED) {
       return (V) allowMisaligned;
     }
-    if (attr == EDIT_CONTENTS) {
+    if (attr == CONTENTS_ATTR) {
       return (V) instance;
     }
     if (attr == CLEAR_PIN) {
