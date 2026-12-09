@@ -401,8 +401,15 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         activeZoomModel.addPropertyChangeListener(ZoomModel.ZOOM, zoomListener);
       }
     }
+    final boolean zoomEnabled = activeZoomModel != null;
+    if (zoomOutButton != null) {
+      zoomOutButton.setEnabled(zoomEnabled);
+    }
     if (zoomButton != null) {
-      zoomButton.setEnabled(activeZoomModel != null);
+      zoomButton.setEnabled(zoomEnabled);
+    }
+    if (zoomInButton != null) {
+      zoomInButton.setEnabled(zoomEnabled);
     }
     if (activeZoomModel != null) {
       setZoomText(Math.round(activeZoomModel.getZoomFactor() * 100) + "%");
