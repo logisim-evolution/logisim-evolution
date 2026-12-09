@@ -91,6 +91,10 @@ public class Rom extends Mem {
       final var contents = HexFile.saveToString(state);
       return "addr/data: " + addr + " " + data + "\n" + contents;
     }
+
+    @Override public boolean isSingleSelectionOnly() {
+      return true;
+    }
   }
 
   @SuppressWarnings("serial")
