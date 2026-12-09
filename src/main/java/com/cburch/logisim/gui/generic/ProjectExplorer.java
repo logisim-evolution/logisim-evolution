@@ -12,6 +12,7 @@ package com.cburch.logisim.gui.generic;
 import com.cburch.logisim.gui.icons.symbolic.VectorBaseIcon;
 
 import com.cburch.contracts.BaseMouseListenerContract;
+import com.cburch.contracts.BaseTreeModelListenerContract;
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.SubcircuitFactory;
 import com.cburch.logisim.comp.ComponentDrawContext;
@@ -25,6 +26,7 @@ import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.util.ColorUtil;
 import com.cburch.logisim.util.LocaleListener;
 import com.cburch.logisim.util.LocaleManager;
+import com.cburch.logisim.util.StringUtil;
 import com.cburch.logisim.vhdl.base.VhdlContent;
 import com.cburch.logisim.vhdl.base.VhdlEntity;
 
@@ -43,6 +45,9 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
@@ -57,6 +62,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
+import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
 import javax.swing.tree.DefaultTreeSelectionModel;
@@ -79,6 +85,9 @@ public class ProjectExplorer extends JTree implements LocaleListener {
   private Listener listener = null;
   private Tool haloedTool = null;
 
+  /** Expansion state the tree had before filtering started, to be brought back once it is over. */
+  private List<TreePath> unfilteredExpandedPaths = null;
+
   public ProjectExplorer(Project proj, boolean showMouseTools) {
     this(proj, showMouseTools, true);
   }
@@ -88,6 +97,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     this.proj = proj;
 
     setModel(new ProjectExplorerModel(proj, this, showMouseTools, includeCircuits));
+    getModel().addTreeModelListener(myListener);
     setRootVisible(false);
     setShowsRootHandles(true);
     setOpaque(false);
@@ -200,22 +210,113 @@ public class ProjectExplorer extends JTree implements LocaleListener {
   }
 
   public void setFilterText(String text) {
-    setFilter(text);
+    final var model = (ProjectExplorerModel) getModel();
+    if (!model.isFiltering()) unfilteredExpandedPaths = getExpandedPaths();
+
+    model.setFilter(text);
+
+    if (model.isFiltering()) {
+      expandAllNodes();
+    } else if (unfilteredExpandedPaths != null) {
+      for (final var path : unfilteredExpandedPaths) {
+        expandPath(path);
+      }
+      unfilteredExpandedPaths = null;
+    }
   }
 
   public void setFilter(String filter) {
-    if (getModel() instanceof ProjectExplorerModel m) {
-      m.setFilter(filter);
-      if (filter != null && !filter.isBlank()) {
-        expandAllNodes();
+    setFilterText(filter);
+  }
+
+  private List<TreePath> getExpandedPaths() {
+    final var root = getModel().getRoot();
+    if (root == null) return null;
+
+    final var result = new ArrayList<TreePath>();
+    final var rootPath = new TreePath(root);
+    if (isExpanded(rootPath)) result.add(rootPath);
+    final var descendants = getExpandedDescendants(rootPath);
+    if (descendants != null) {
+      while (descendants.hasMoreElements()) {
+        result.add(descendants.nextElement());
       }
     }
+    return result;
   }
 
   public void expandAllNodes() {
     for (int i = 0; i < getRowCount(); i++) {
       expandRow(i);
     }
+  }
+
+  /**
+   * Marks the parts of given name the current filter matches.
+   */
+  private String highlightFilterMatches(String name, boolean selected) {
+    final var model = (ProjectExplorerModel) getModel();
+    final var words = model.getFilterWords();
+    if (StringUtil.isNullOrEmpty(name) || words.isEmpty()) return name;
+
+    // Only the names matching on their own get marked.
+    if (!model.matchesFilter(name)) return name;
+
+    final var marked = markMatchedCharacters(name, words);
+    if (marked == null) return name;
+    final var background =
+        UIManager.getColor(selected ? "Tree.textBackground" : "Tree.selectionBackground");
+    if (background == null) return name;
+    final var foreground = ColorUtil.getComplementaryBlackWhite(background);
+
+    final var html = new StringBuilder("<html>");
+    var pos = 0;
+    while (pos < name.length()) {
+      final var runStart = pos;
+      final var marks = marked[pos];
+      while (pos < name.length() && marked[pos] == marks) {
+        pos++;
+      }
+
+      final var run = escapeHtml(name.substring(runStart, pos));
+      if (marks) {
+        html.append("<span style=\"background-color:")
+            .append(toHtmlColor(background))
+            .append(";color:")
+            .append(toHtmlColor(foreground))
+            .append("\">")
+            .append(run)
+            .append("</span>");
+      } else {
+        html.append(run);
+      }
+    }
+    return html.append("</html>").toString();
+  }
+
+  /**
+   * Flags every character of given name covered by any of the filter words. Expects a name that
+   * matches the filter, so that each of the words is bound to be found in it. Returns {@code null}
+   * when the marks cannot be aligned with the name.
+   */
+  private static boolean[] markMatchedCharacters(String name, List<String> words) {
+    final var lowercased = name.toLowerCase();
+    // Safety check - lowercasing grows the text in some languages (Turkish, Lithuanian),
+    // that would misalign the marks. Low impact for now, still…
+    if (lowercased.length() != name.length()) return null;
+
+    final var marked = new boolean[name.length()];
+    for (final var word : words) {
+      // Stepping by one rather than by the word length, as occurrences may overlap each other.
+      for (var at = lowercased.indexOf(word); at >= 0; at = lowercased.indexOf(word, at + 1)) {
+        Arrays.fill(marked, at, at + word.length(), true);
+      }
+    }
+    return marked;
+  }
+
+  private static String toHtmlColor(Color color) {
+    return String.format("#%06X", color.getRGB() & 0xFFFFFF);
   }
 
   private static String escapeHtml(String text) {
@@ -343,17 +444,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
           label.setFont(plainFont);
         }
 
-        final var rawName = tool.getDisplayName();
-        final var filter = (getModel() instanceof ProjectExplorerModel pem) ? pem.getFilter() : null;
-        if (filter != null && !filter.isBlank() && rawName.toLowerCase().contains(filter)) {
-          int idx = rawName.toLowerCase().indexOf(filter);
-          String b = escapeHtml(rawName.substring(0, idx));
-          String m = escapeHtml(rawName.substring(idx, idx + filter.length()));
-          String a = escapeHtml(rawName.substring(idx + filter.length()));
-          label.setText("<html>" + b + "<span style='color: #3584e4; font-weight: bold;'>" + m + "</span>" + a + "</html>");
-        } else {
-          label.setText(rawName);
-        }
+        label.setText(highlightFilterMatches(tool.getDisplayName(), selected));
         setToolTipText(tool.getDescription());
       } else if (value instanceof ProjectExplorerLibraryNode libNode) {
         final var lib = libNode.getValue();
@@ -364,7 +455,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
           text = baseName + " \u25cf";
         }
 
-        int count = libNode.getChildCount();
+        int count = getModel().getChildCount(libNode);
         if (count > 0) {
           String badgeColor = selected ? "#ffffff" : (AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? "#8B949E" : "#6E7781");
           text = "<html>" + escapeHtml(text) + "&nbsp;&nbsp;<span style='color: " + badgeColor + "; font-size: 9pt;'>(" + count + ")</span></html>";
@@ -388,6 +479,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
 
   private class MyListener
       implements BaseMouseListenerContract,
+          BaseTreeModelListenerContract,
           TreeSelectionListener,
           ProjectListener,
           PropertyChangeListener,
@@ -483,6 +575,16 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     public void propertyChange(PropertyChangeEvent event) {
       if (AppPreferences.GATE_SHAPE.isSource(event)) {
         ProjectExplorer.this.repaint();
+      }
+    }
+
+    //
+    // TreeModelListener methods
+    //
+    @Override
+    public void treeStructureChanged(TreeModelEvent event) {
+      if (((ProjectExplorerModel) getModel()).isFiltering()) {
+        SwingUtilities.invokeLater(ProjectExplorer.this::expandAllNodes);
       }
     }
 

@@ -49,6 +49,7 @@ public class TileGrid extends JPanel implements ToolboxModel.Listener {
   private String currentCategory = "Gates";
   private Library currentLibrary = null;
   private Tool hoveredTool = null;
+  private boolean dirty = false;
 
   public TileGrid(ToolboxModel model) {
     super();
@@ -88,6 +89,7 @@ public class TileGrid extends JPanel implements ToolboxModel.Listener {
   }
 
   public void refresh() {
+    dirty = false;
     removeAll();
 
     final var searchQuery = model.getSearchQuery();
@@ -175,23 +177,35 @@ public class TileGrid extends JPanel implements ToolboxModel.Listener {
     repaint();
   }
 
+  private void refreshIfVisible() {
+    if (AppPreferences.EXPLORER_VIEW_TILES.equals(model.getViewMode())) {
+      refresh();
+    } else {
+      dirty = true;
+    }
+  }
+
   @Override
   public void circuitChanged(Circuit circuit) {
-    refresh();
+    refreshIfVisible();
   }
 
   @Override
   public void structureChanged() {
-    refresh();
+    refreshIfVisible();
   }
 
   @Override
   public void filterChanged(String query) {
-    refresh();
+    refreshIfVisible();
   }
 
   @Override
-  public void viewModeChanged(String newMode) {}
+  public void viewModeChanged(String newMode) {
+    if (dirty && AppPreferences.EXPLORER_VIEW_TILES.equals(newMode)) {
+      refresh();
+    }
+  }
 
   private static class ToolItem {
     final Tool tool;

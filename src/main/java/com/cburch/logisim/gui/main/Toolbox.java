@@ -11,10 +11,12 @@ package com.cburch.logisim.gui.main;
 
 import static com.cburch.logisim.gui.Strings.S;
 
+import com.cburch.contracts.BaseDocumentListenerContract;
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.file.LibraryEvent;
 import com.cburch.logisim.file.LibraryListener;
 import com.cburch.logisim.gui.generic.ProjectExplorer;
+import com.cburch.logisim.gui.icons.ClearIcon;
 import com.cburch.logisim.gui.icons.symbolic.AddCircuitIcon;
 import com.cburch.logisim.gui.icons.symbolic.AddVhdlIcon;
 import com.cburch.logisim.gui.icons.symbolic.AppearanceIcon;
@@ -34,15 +36,19 @@ import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.util.HorizontalSplitPane;
+import com.cburch.logisim.util.LocaleListener;
+import com.cburch.logisim.util.LocaleManager;
 import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -62,7 +68,6 @@ import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.UIManager;
 import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 /**
  * Modern Left Panel (Toolbox / ExplorerPanel) hosting two-row header, action strip,
@@ -91,14 +96,11 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
   private final JToggleButton btnTiles;
   private final JToggleButton btnList;
 
-  private final JTextField searchField;
-
   private final CardLayout cardLayout;
   private final JPanel cardsPanel;
 
   private final JPanel projectHeaderPanel;
   private final JPanel segBox;
-  private final JPanel searchBox;
   private final JPanel treeContainer;
   private final JPanel libHeaderBox;
   private final JLabel libHeaderLabel;
@@ -275,65 +277,8 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     final var centerPanel = new JPanel(new BorderLayout());
     centerPanel.setOpaque(false);
 
-    // Shared Search Field (28px)
-    final var searchPanel = new JPanel(new BorderLayout());
-    searchPanel.setPreferredSize(new Dimension(-1, AppPreferences.getScaled(28)));
-    searchPanel.setBorder(BorderFactory.createEmptyBorder(1, 8, 3, 8));
-    searchPanel.setOpaque(false);
-
-    searchBox = new JPanel(new BorderLayout());
-    searchBox.putClientProperty(FlatClientProperties.STYLE, "arc: 5; background: $TextField.background;");
-    searchField = new JTextField();
-    searchField.setToolTipText(S.get("toolboxFilterTip"));
-    searchField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, S.get("toolboxFilterLabel").replace(":", "") + "...");
-    searchField.putClientProperty(FlatClientProperties.STYLE, "arc: 5; margin: 0,4,0,4; showClearButton: true;");
-    searchField.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, AppPreferences.getScaled(12)));
-    for (final var comp : searchField.getComponents()) {
-      if (comp instanceof JButton clearBtn) {
-        clearBtn.setToolTipText(S.get("toolboxFilterClearTip"));
-      }
-    }
-
-    final var keyHint = new JLabel("/");
-    keyHint.setFont(new Font(Font.MONOSPACED, Font.BOLD, AppPreferences.getScaled(11)));
-    keyHint.setForeground(new Color(154, 160, 168));
-    keyHint.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, AppPreferences.getScaled(8)));
-    searchField.putClientProperty(FlatClientProperties.TEXT_FIELD_TRAILING_COMPONENT, keyHint);
-
-    // Esc clears search field
-    searchField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "clearSearch");
-    searchField.getActionMap().put("clearSearch", new AbstractAction() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        searchField.setText("");
-        searchField.transferFocus();
-      }
-    });
-
-    searchField.getDocument().addDocumentListener(new DocumentListener() {
-      @Override
-      public void insertUpdate(DocumentEvent e) {
-        update();
-      }
-
-      @Override
-      public void removeUpdate(DocumentEvent e) {
-        update();
-      }
-
-      @Override
-      public void changedUpdate(DocumentEvent e) {
-        update();
-      }
-
-      private void update() {
-        model.setSearchQuery(searchField.getText());
-      }
-    });
-
-    searchBox.add(searchField, BorderLayout.CENTER);
-    searchPanel.add(searchBox, BorderLayout.CENTER);
-    centerPanel.add(searchPanel, BorderLayout.NORTH);
+    // Filter bar (upstream FilterPanel placed at North)
+    centerPanel.add(new FilterPanel(), BorderLayout.NORTH);
 
     // Card Container: List View vs Tile View
     cardLayout = new CardLayout();
@@ -395,18 +340,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     add(centerPanel, BorderLayout.CENTER);
 
     setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, borderSubtle));
-
-    // Register shortcuts: '/' focuses search (Ctrl+K is reserved for Simulate ticks)
-    final var imap = getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
-    final var amap = getActionMap();
-    imap.put(KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, 0), "focusSearch");
-    amap.put("focusSearch", new AbstractAction() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        searchField.requestFocusInWindow();
-        searchField.selectAll();
-      }
-    });
 
     // Model listeners
     model.addListener(this);
@@ -506,7 +439,9 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
 
   private void updateLibrariesCount() {
     if (libHeaderLabel != null) {
-      int count = (model != null) ? model.getLibraries().size() : 0;
+      int count = (toolbox != null && toolbox.getModel() != null && toolbox.getModel().getRoot() != null)
+          ? toolbox.getModel().getChildCount(toolbox.getModel().getRoot())
+          : ((model != null) ? model.getLibraries().size() : 0);
       libHeaderLabel.setText("LIBRARIES (" + count + ")");
     }
   }
@@ -602,6 +537,7 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
   public void filterChanged(String query) {
     if (toolbox != null) {
       toolbox.setFilterText(query);
+      updateLibrariesCount();
     }
   }
 
@@ -644,9 +580,6 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
     if (segBox != null) {
       segBox.putClientProperty(FlatClientProperties.STYLE, "arc: 6; border: 1,1,1,1,$Component.borderColor; background: $Panel.background;");
     }
-    if (searchBox != null) {
-      searchBox.putClientProperty(FlatClientProperties.STYLE, "arc: 6; background: $TextField.background;");
-    }
     if (libHeaderBox != null) {
       Color borderSubtle = getSeparatorBorderColor();
       libHeaderBox.setBorder(BorderFactory.createCompoundBorder(
@@ -667,5 +600,76 @@ public class Toolbox extends JPanel implements ToolboxModel.Listener, ProjectLis
       updateProjectTitle();
     }
     updateActionButtons();
+  }
+
+  /** Tree filter input */
+  private class FilterPanel extends JPanel implements BaseDocumentListenerContract, LocaleListener {
+    private static final long serialVersionUID = 1L;
+    private static final int GAP = 3;
+    private static final String CLEAR_FILTER_ACTION = "clearFilter";
+
+    private final JTextField field = new JTextField();
+    private final JButton clearButton = new JButton(new ClearIcon());
+
+    FilterPanel() {
+      super(new BorderLayout(GAP, 0));
+      setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
+
+      field.setFont(AppPreferences.getScaledFont(field.getFont()));
+      field.putClientProperty(FlatClientProperties.TEXT_FIELD_TRAILING_COMPONENT, clearButton);
+      field.getDocument().addDocumentListener(this);
+
+      // Pressing ESC while input has focus clears the content of the input filter.
+      final var clearAction = new ClearFilterAction();
+      field.getInputMap(JComponent.WHEN_FOCUSED)
+          .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), CLEAR_FILTER_ACTION);
+      field.getActionMap().put(CLEAR_FILTER_ACTION, clearAction);
+      clearButton.addActionListener(clearAction);
+      clearButton.setBorderPainted(false);
+      clearButton.setContentAreaFilled(false);
+      clearButton.setFocusable(false);
+      clearButton.setMargin(new Insets(0, 0, 0, 0));
+      clearButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+      add(field, BorderLayout.CENTER);
+
+      LocaleManager.addLocaleListener(this);
+      localeChanged();
+    }
+
+    private void filterChanged() {
+      model.setSearchQuery(field.getText());
+    }
+
+    @Override
+    public void insertUpdate(DocumentEvent event) {
+      filterChanged();
+    }
+
+    @Override
+    public void removeUpdate(DocumentEvent event) {
+      filterChanged();
+    }
+
+    @Override
+    public void changedUpdate(DocumentEvent event) {
+      filterChanged();
+    }
+
+    @Override
+    public void localeChanged() {
+      field.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, S.get("toolboxFilterLabel"));
+      field.setToolTipText(S.get("toolboxFilterTip"));
+      clearButton.setToolTipText(S.get("toolboxFilterClearTip"));
+    }
+
+    private class ClearFilterAction extends AbstractAction {
+      private static final long serialVersionUID = 1L;
+
+      @Override
+      public void actionPerformed(ActionEvent event) {
+        field.setText("");
+      }
+    }
   }
 }

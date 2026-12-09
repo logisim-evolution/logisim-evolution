@@ -62,10 +62,6 @@ class ProjectExplorerModel extends DefaultTreeModel implements ProjectListener {
     uiElement = gui;
   }
 
-  public String getFilter() {
-    return filterWords.isEmpty() ? null : String.join(" ", filterWords);
-  }
-
   Node<Tool> findTool(Tool tool) {
     final var root = (Node<?>) getRoot();
     if (root == null || tool == null) return null;

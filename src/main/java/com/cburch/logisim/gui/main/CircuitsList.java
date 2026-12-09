@@ -188,15 +188,12 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
   public void refresh() {
     itemsPanel.removeAll();
     final var circuits = model.getCircuits();
-    headerLabel.setText("CIRCUITS (" + circuits.size() + ")");
-
     for (final var tool : circuits) {
       itemsPanel.add(new CircuitRow(tool));
       itemsPanel.add(Box.createVerticalStrut(AppPreferences.getScaled(2)));
     }
 
-    revalidate();
-    repaint();
+    filterChanged(model.getSearchQuery());
   }
 
   @Override
@@ -221,18 +218,18 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
 
   @Override
   public void filterChanged(String query) {
-    if (query == null || query.isBlank()) {
-      for (final var comp : itemsPanel.getComponents()) {
-        comp.setVisible(true);
-      }
-    } else {
-      final var q = query.toLowerCase();
-      for (final var comp : itemsPanel.getComponents()) {
-        if (comp instanceof CircuitRow row) {
-          row.setVisible(row.tool.getDisplayName().toLowerCase().contains(q));
+    int visibleCount = 0;
+    final var q = (query == null || query.isBlank()) ? null : query.toLowerCase();
+    for (final var comp : itemsPanel.getComponents()) {
+      if (comp instanceof CircuitRow row) {
+        final boolean match = (q == null) || row.tool.getDisplayName().toLowerCase().contains(q);
+        row.setVisible(match);
+        if (match) {
+          visibleCount++;
         }
       }
     }
+    headerLabel.setText("CIRCUITS (" + visibleCount + ")");
     revalidate();
     repaint();
   }
