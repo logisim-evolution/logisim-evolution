@@ -25,6 +25,8 @@ import com.cburch.logisim.gui.icons.symbolic.TickFullIcon;
 import com.cburch.logisim.gui.icons.symbolic.TickHalfIcon;
 import com.cburch.logisim.gui.icons.symbolic.UndoIcon;
 import com.cburch.logisim.gui.icons.symbolic.VectorBaseIcon;
+import com.cburch.logisim.gui.icons.symbolic.ZoomInIcon;
+import com.cburch.logisim.gui.icons.symbolic.ZoomOutIcon;
 import com.cburch.logisim.gui.menu.MenuSimulate;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.prefs.PrefMonitorKeyStroke;
@@ -109,7 +111,9 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private JButton tickHalfButton;
   private JButton tickFullButton;
   private JButton freqButton;
+  private JButton zoomOutButton;
   private JButton zoomButton;
+  private JButton zoomInButton;
 
   public UnifiedHeaderBar(Frame frame, Project project) {
     super(null); // Custom absolute-centered layout manager
@@ -291,15 +295,34 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     simPill.add(tickFullButton);
     simPill.add(freqButton);
 
-    // Zoom popover trigger button
+    // Zoom controls container
+    JPanel zoomPill = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+    zoomPill.setOpaque(false);
+    zoomPill.putClientProperty(FlatClientProperties.STYLE,
+        "arc: 6; background: $Group.background; border: 1,1,1,1,$Component.borderColor,1,6;");
+
+    zoomOutButton = new JButton(new ZoomOutIcon(14));
+    stylePillItem(zoomOutButton);
+    zoomOutButton.setToolTipText(S.get("headerZoomOut"));
+    zoomOutButton.addActionListener(e -> stepZoom(false));
+
     zoomButton = new JButton("100%", new ChevronDownIcon());
     zoomButton.setHorizontalTextPosition(SwingConstants.LEFT);
-    zoomButton.putClientProperty(FlatClientProperties.STYLE, "arc: 6; margin: 4,10,4,8; background: $Group.background; borderWidth: 1; borderColor: $Component.borderColor;");
+    stylePillItem(zoomButton);
     zoomButton.setToolTipText(S.get("windowToolbarZoomfactor"));
     zoomButton.addActionListener(e -> showZoomMenu(zoomButton));
 
+    zoomInButton = new JButton(new ZoomInIcon(14));
+    stylePillItem(zoomInButton);
+    zoomInButton.setToolTipText(S.get("headerZoomIn"));
+    zoomInButton.addActionListener(e -> stepZoom(true));
+
+    zoomPill.add(zoomOutButton);
+    zoomPill.add(zoomButton);
+    zoomPill.add(zoomInButton);
+
     rightPanel.add(simPill);
-    rightPanel.add(zoomButton);
+    rightPanel.add(zoomPill);
     add(rightPanel);
   }
 
@@ -495,6 +518,31 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     zoomButton.setText(text);
   }
 
+  private void stepZoom(boolean zoomIn) {
+    final var model = frame.getActiveZoomModel();
+    if (model == null) return;
+    final var zoom = model.getZoomFactor();
+    final var choices = model.getZoomOptions();
+    if (zoomIn) {
+      final var factor = zoom * 100.0 * 1.001;
+      for (final var choice : choices) {
+        if (choice > factor) {
+          model.setZoomFactor(choice / 100.0);
+          break;
+        }
+      }
+    } else {
+      final var factor = zoom * 100.0 * 0.999;
+      for (var i = choices.size() - 1; i >= 0; i--) {
+        if (choices.get(i) < factor) {
+          model.setZoomFactor(choices.get(i) / 100.0);
+          break;
+        }
+      }
+    }
+    setZoomText(Math.round(model.getZoomFactor() * 100) + "%");
+  }
+
   // ---------------------------------------------------------------------------
   // Dropdown Popups
   // ---------------------------------------------------------------------------
@@ -650,24 +698,6 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     popover.add(new JSeparator());
 
     // Presets
-    addZoomPresetItem(popover, S.get("headerZoomIn"), () -> {
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(frame.getActiveZoomModel().getZoomFactor() * 1.2);
-        setZoomText(String.format("%.0f%%", frame.getActiveZoomModel().getZoomFactor() * 100.0));
-      }
-    });
-    addZoomPresetItem(popover, S.get("headerZoomOut"), () -> {
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(frame.getActiveZoomModel().getZoomFactor() / 1.2);
-        setZoomText(String.format("%.0f%%", frame.getActiveZoomModel().getZoomFactor() * 100.0));
-      }
-    });
-    addZoomPresetItem(popover, S.get("headerZoomReset"), () -> {
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(1.0);
-        setZoomText("100%");
-      }
-    });
     addZoomPresetItem(popover, S.get("headerZoomFit"), () -> {
       if (frame.getZoomControl() != null) {
         frame.getZoomControl().zoomButton.doClick();
@@ -677,6 +707,12 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
       if (frame.getActiveZoomModel() != null) {
         frame.getActiveZoomModel().setZoomFactor(0.5);
         setZoomText("50%");
+      }
+    });
+    addZoomPresetItem(popover, S.get("headerZoomReset"), () -> {
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(1.0);
+        setZoomText("100%");
       }
     });
     addZoomPresetItem(popover, "200%", () -> {
@@ -761,8 +797,14 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     if (freqButton != null) {
       freqButton.setToolTipText(S.get("simulateTickFreqMenu"));
     }
+    if (zoomOutButton != null) {
+      zoomOutButton.setToolTipText(S.get("headerZoomOut"));
+    }
     if (zoomButton != null) {
       zoomButton.setToolTipText(S.get("windowToolbarZoomfactor"));
+    }
+    if (zoomInButton != null) {
+      zoomInButton.setToolTipText(S.get("headerZoomIn"));
     }
   }
 
