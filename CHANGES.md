@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
   * Add (v)hdl support for the floating point Exponentiator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Divider component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Comparator component (@zOnlyKroks)
