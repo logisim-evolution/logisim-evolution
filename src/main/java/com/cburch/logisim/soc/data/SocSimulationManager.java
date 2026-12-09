@@ -53,10 +53,10 @@ public class SocSimulationManager implements SocBusMasterInterface {
       if (myCirc == null) return;
       SocSimulationManager socMan = myCirc.getSocSimulationManager();
       if (!socMan.hasSocBusses()) {
-        OptionPane.showMessageDialog(null, S.get("SocManagerNoBusses"), S.get("SocBusSelectAttr"), OptionPane.ERROR_MESSAGE);
+        OptionPane.showMessageDialog(myCirc.getProject().getFrame(), S.get("SocManagerNoBusses"), S.get("SocBusSelectAttr"), OptionPane.ERROR_MESSAGE);
         return;
       }
-      final var id = socMan.getGuiBusId();
+      final var id = socMan.getGuiBusId(myCirc.getProject().getFrame());
       if (StringUtil.isNotEmpty(id)) {
         final var oldId = myValue.getBusId();
         final var comp = myValue.getComponent();
@@ -195,13 +195,13 @@ public class SocSimulationManager implements SocBusMasterInterface {
     return nrOfSocBusses() != 0;
   }
 
-  public String getGuiBusId() {
+  public String getGuiBusId(java.awt.Frame parent) {
     final var busses = new HashMap<String, String>();
     for (final var id : socBusses.keySet()) {
       if (socBusses.get(id).getComponent() != null) busses.put(getSocBusDisplayString(id), id);
     }
     final var res = (String) OptionPane.showInputDialog(
-        null,
+        parent,
         S.get("SocBusManagerSelectBus"),
         S.get("SocBusSelectAttr"),
         OptionPane.PLAIN_MESSAGE,
