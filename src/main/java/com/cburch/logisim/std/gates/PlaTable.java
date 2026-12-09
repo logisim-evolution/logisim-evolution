@@ -30,6 +30,7 @@ import java.awt.Frame;
 import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -265,7 +266,7 @@ public class PlaTable {
         tt = parseOneLine(tt, line);
       } catch (IOException e) {
         OptionPane.showMessageDialog(
-            null, e.getMessage(), S.get("plaTableError"), OptionPane.ERROR_MESSAGE);
+            KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), e.getMessage(), S.get("plaTableError"), OptionPane.ERROR_MESSAGE);
       }
     }
     if (tt == null) tt = new PlaTable(2, 2, "PLA");
@@ -538,7 +539,7 @@ public class PlaTable {
       chooser.setSelectedFile(new File(normalizeName(oldTable.label)));
       chooser.setDialogTitle(S.get("plaLoadDialogTitle"));
       chooser.setFileFilter(Loader.TXT_FILTER);
-      final var choice = chooser.showOpenDialog(null);
+      final var choice = chooser.showOpenDialog(OptionPane.getFrameForComponent(this));
       if (choice == JFileChooser.APPROVE_OPTION) {
         final var f = chooser.getSelectedFile();
         try {
@@ -553,7 +554,7 @@ public class PlaTable {
           reset(false);
         } catch (IOException e) {
           OptionPane.showMessageDialog(
-              null, e.getMessage(), S.get("plaLoadErrorTitle"), OptionPane.ERROR_MESSAGE);
+              OptionPane.getFrameForComponent(this), e.getMessage(), S.get("plaLoadErrorTitle"), OptionPane.ERROR_MESSAGE);
         }
       }
     }
@@ -563,14 +564,14 @@ public class PlaTable {
       chooser.setSelectedFile(new File(normalizeName(oldTable.label)));
       chooser.setDialogTitle(S.get("plaSaveDialogTitle"));
       chooser.setFileFilter(Loader.TXT_FILTER);
-      final var choice = chooser.showSaveDialog(null);
+      final var choice = chooser.showSaveDialog(OptionPane.getFrameForComponent(this));
       if (choice == JFileChooser.APPROVE_OPTION) {
         final var f = chooser.getSelectedFile();
         try {
           newTable.save(f);
         } catch (IOException e) {
           OptionPane.showMessageDialog(
-              null, e.getMessage(), S.get("plaSaveErrorTitle"), OptionPane.ERROR_MESSAGE);
+              OptionPane.getFrameForComponent(this), e.getMessage(), S.get("plaSaveErrorTitle"), OptionPane.ERROR_MESSAGE);
         }
       }
     }
