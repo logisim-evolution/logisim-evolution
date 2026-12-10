@@ -1172,6 +1172,7 @@ public class TikZInfo implements Cloneable {
       filled = fill;
       strokeWidth = getStrokeWidth();
       color = getDrawColorString();
+      alpha = (double) drawColor.getAlpha() / 255.0;
       points.clear();
       close = false;
       final var radius = new Point2D.Double();
@@ -1243,7 +1244,7 @@ public class TikZInfo implements Cloneable {
       StringBuilder content = new StringBuilder();
       content.append("M").append(getBarePoint(startPos));
       content.append(" A").append(rounded(radX)).append(",").append(rounded(radY));
-      content.append(" ").append(rounded(startAngle)).append(info);
+      content.append(" ").append(rounded(rotation)).append(info);
       content.append(getBarePoint(stopPos));
       ne.setAttribute("d", content.toString());
     }
