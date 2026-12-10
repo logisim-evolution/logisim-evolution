@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Round component (@zOnlyKroks)
   * Add (v)hdl support for the floating point SquareRoot component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Subtractor component (@zOnlyKroks)
