@@ -21,7 +21,7 @@ import com.cburch.logisim.soc.file.ElfSectionHeader;
 import com.cburch.logisim.soc.file.SectionHeader;
 import com.cburch.logisim.soc.file.SymbolTable;
 import com.cburch.logisim.util.StringGetter;
-
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -256,7 +256,7 @@ public class AssemblerInfo {
     for (final var label : labels.keySet()) {
       if (labels.get(label) < 0) {
         /* this should never happen */
-        OptionPane.showMessageDialog(null, "Severe bug in AssemblerInfo.java");
+        OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "Severe bug in AssemblerInfo.java");
         return;
       }
     }

@@ -18,6 +18,7 @@ import com.cburch.logisim.soc.file.ElfHeader;
 import com.cburch.logisim.soc.util.AssemblerAsmInstruction;
 import com.cburch.logisim.soc.util.AssemblerExecutionInterface;
 import com.cburch.logisim.soc.util.AssemblerToken;
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
@@ -288,7 +289,7 @@ public class RV32imLoadAndStoreInstructions implements AssemblerExecutionInterfa
         break;
       default:
         valid = false;
-        OptionPane.showMessageDialog(null, "Severe Bug in RV32imLoadAndStoreInstructions.java");
+        OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "Severe Bug in RV32imLoadAndStoreInstructions.java");
         break;
     }
     if (valid) {

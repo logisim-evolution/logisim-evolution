@@ -78,4 +78,8 @@ public abstract class Attribute<V> {
   public String toString() {
     return name;
   }
+
+  public boolean isSingleSelectionOnly() {
+    return false;
+  }
 }

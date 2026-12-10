@@ -12,6 +12,7 @@ package com.cburch.logisim.std.arith.floating;
 import static com.cburch.logisim.std.Strings.S;
 
 import com.cburch.logisim.data.Attribute;
+import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
@@ -38,12 +39,12 @@ public class FpRound extends InstanceFactory {
   public static final String _ID = "FPRound";
 
   static final int PER_DELAY = 1;
-  private static final int IN = 0;
-  private static final int OUT = 1;
-  private static final int ERR = 2;
+  static final int IN = 0;
+  static final int OUT = 1;
+  static final int ERR = 2;
 
   public FpRound() {
-    super(_ID, S.getter("fpRoundComponent"));
+    super(_ID, S.getter("fpRoundComponent"), new FpRoundHdlGeneratorFactory());
     setAttributes(
         new Attribute[] {StdAttr.FP_WIDTH, FpToInt.MODE_ATTRIBUTE},
         new Object[] {BitWidth.create(32), FpToInt.ROUND_OPTION});
@@ -59,6 +60,11 @@ public class FpRound extends InstanceFactory {
     ps[OUT].setToolTip(S.getter("fpRoundOutputTip"));
     ps[ERR].setToolTip(S.getter("fpErrorTip"));
     setPorts(ps);
+  }
+
+  @Override
+  public String getHDLName(AttributeSet attrs) {
+    return FpHdl.moduleName(_ID, attrs.getValue(StdAttr.FP_WIDTH).getWidth(), FpRoundHdlGeneratorFactory.mode(attrs));
   }
 
   @Override
@@ -105,9 +111,11 @@ public class FpRound extends InstanceFactory {
     final double roundedValue;
     if (roundMode.getValue().equals("ceil")) roundedValue = Math.ceil(a_val);
     else if (roundMode.getValue().equals("floor")) roundedValue = Math.floor(a_val);
-    else if (roundMode.getValue().equals("round")) roundedValue = Math.round(a_val);
+    else if (roundMode.getValue().equals("round"))
+      // Math.round returns a long, so values that are already integers are passed through
+      roundedValue = Math.abs(a_val) < 0x1p52 ? Math.copySign(Math.round(a_val), a_val) : a_val;
     else if (roundMode.getValue().equals("rint")) roundedValue = Math.rint(a_val);
-    else roundedValue = (long) a_val;
+    else roundedValue = a_val < 0 ? Math.ceil(a_val) : Math.floor(a_val);
 
     final var out = Value.createKnown(dataWidth, roundedValue);
 
