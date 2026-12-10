@@ -14,9 +14,10 @@ import static com.cburch.logisim.std.Strings.S;
 import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.instance.InstanceData;
+import com.cburch.logisim.proj.Projects;
+import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.LocaleManager;
 import java.awt.Dimension;
-import java.awt.Toolkit;
 import java.util.Arrays;
 import javax.swing.JScrollPane;
 import javax.swing.ScrollPaneConstants;
@@ -123,8 +124,10 @@ public class PlaRomData implements InstanceData, Cloneable {
   }
 
   public int editWindow() {
-    final var screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-    this.drawing = new PlaRomPanel(this);
+    final var frame = Projects.getTopFrame();
+    final var screenSize = GraphicsUtil.getScreenBounds(frame);
+    final var clone = this.clone(); // Temp copy for UI edits only, in case not committing changes
+    this.drawing = new PlaRomPanel(clone);
     panel =
         new JScrollPane(
             this.drawing,
@@ -140,9 +143,9 @@ public class PlaRomData implements InstanceData, Cloneable {
       panel.setPreferredSize(
           new Dimension(
               (int) panel.getPreferredSize().getWidth(), (int) (screenSize.height * 0.75)));
-    int ret =
+    final var ret =
         OptionPane.showOptionDialog(
-            null,
+            frame,
             panel,
             S.get("PlaEditWindowTitel", getSizeString()),
             OptionPane.OK_CANCEL_OPTION,
@@ -150,8 +153,25 @@ public class PlaRomData implements InstanceData, Cloneable {
             null,
             this.options,
             null);
-    saveData();
+    if (ret == 0) {
+      // Save data to real object
+      mergeFrom(clone);
+      saveData();
+    } else if (ret == 1) clearMatrixValues();
+    panel = null;
+    drawing = null;
     return ret;
+  }
+
+  private void mergeFrom(PlaRomData src) {
+    for (var i = 0; i < inputAnd.length; i++) {
+      System.arraycopy(src.inputAnd[i], 0, inputAnd[i], 0, inputAnd[i].length);
+    }
+    for (var i = 0; i < andOutput.length; i++) {
+      System.arraycopy(src.andOutput[i], 0, andOutput[i], 0, andOutput[i].length);
+    }
+    setAndValue();
+    setOutputValue();
   }
 
   public byte getAnd() {
@@ -201,7 +221,7 @@ public class PlaRomData implements InstanceData, Cloneable {
   }
 
   public String getSizeString() {
-    return this.getInputs() + 'x' + this.getAnd() + "x" + this.getOutputs();
+    return getInputs() + "x" + getAnd() + "x" + getOutputs();
   }
 
   private void initializeInputValue() {
