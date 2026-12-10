@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Add (v)hdl support for the floating point Subtractor component (@zOnlyKroks)
   * Add (v)hdl support for the floating point FP to FP component (@zOnlyKroks)
   * Add (v)hdl support for the floating point FP to Int component (@zOnlyKroks)
   * Add (v)hdl support for the floating point MinMax component (@zOnlyKroks)
