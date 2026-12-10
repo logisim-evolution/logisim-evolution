@@ -4,6 +4,15 @@
 
 * @dev (????-??-??)
   * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
+  * Add (v)hdl support for the floating point Multiplier component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Round component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point SquareRoot component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Subtractor component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point FP to FP component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point FP to Int component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point MinMax component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Logarithm component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Int to FP component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Exponentiator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Divider component (@zOnlyKroks)
@@ -37,6 +46,7 @@
   * Fixed the file browser reopening in the Windows Recent Items folder after creating a folder there
     [#3211] (@LachlanMayes).
   * Added a `--load-lib` command line option to load JAR and Logisim libraries at startup [#2966] (@DhruviiPatell).
+  * Add (v)hdl support for the floating point Trigonometry component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Absolute component (@zOnlyKroks)
   * Drew the internal logic diagram of TTL 74123 (@Vadimatorik).
   * Drew the internal logic diagram of TTL 7476 (@Vadimatorik).
