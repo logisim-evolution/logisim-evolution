@@ -40,6 +40,7 @@ import com.cburch.logisim.util.SyntaxChecker;
 import com.cburch.logisim.util.UnmodifiableList;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -147,10 +148,10 @@ public final class InstanceComponent implements Component, AttributeListener, To
         if (!SyntaxChecker.isVariableNameAcceptable(value, hdlType, true)) {
           e.getSource().setValue(lAttr, oldValue);
         } else if (SyntaxChecker.namesEqual(getFactory().getName(), value, hdlType)) {
-          OptionPane.showMessageDialog(null, S.get("MatchedLabelNameError"));
+          OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), S.get("MatchedLabelNameError"));
           e.getSource().setValue(lAttr, oldValue);
         } else if (CorrectLabel.isKeyword(value, hdlType, false)) {
-          OptionPane.showMessageDialog(null, "\"" + value + "\": " + S.get("KeywordNameError"));
+          OptionPane.showMessageDialog(KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "\"" + value + "\": " + S.get("KeywordNameError"));
           e.getSource().setValue(lAttr, oldValue);
         } else {
           fireLabelChanged(e);

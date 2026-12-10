@@ -17,11 +17,16 @@ import com.cburch.logisim.data.AttributeOption;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Attributes;
 import com.cburch.logisim.data.BitWidth;
+import com.cburch.logisim.gui.main.Frame;
+import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
+import java.awt.Window;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.JLabel;
+import javax.swing.JPopupMenu;
 
 public class RamAttributes extends AbstractAttributeSet {
 
@@ -55,6 +60,37 @@ public class RamAttributes extends AbstractAttributeSet {
           new AttributeOption[] {BUS_WITH_BYTEENABLES, BUS_WITHOUT_BYTE_ENABLES});
   static final Attribute<Boolean> CLEAR_PIN =
       Attributes.forBoolean("clearpin", S.getter("RamClearPin"));
+  static final Attribute<Instance> CONTENTS_ATTR =
+      new Attribute<>("editcontents", S.getter("romContentsAttr")) {
+        @Override
+        public java.awt.Component getCellEditor(Window source, Instance instance) {
+          if (source instanceof Frame frame && instance != null && instance.getFactory() instanceof Ram ram) {
+            final var menu = new MemMenu(ram, instance);
+            menu.configureMenu(new JPopupMenu(), frame.getProject());
+            menu.doEdit();
+          }
+          return new JLabel(toDisplayString(instance));
+        }
+
+        @Override
+        public Instance parse(String value) {
+          return null;
+        }
+
+        @Override
+        public String toDisplayString(Instance value) {
+          return value == null ? S.get("romPlaceToEdit") : S.get("romContentsValue");
+        }
+
+        @Override
+        public boolean isToSave() {
+          return false;
+        }
+
+        @Override public boolean isSingleSelectionOnly() {
+          return true;
+        }
+      };
   private final ArrayList<Attribute<?>> myAttributes = new ArrayList<>();
 
   private BitWidth addrBits = BitWidth.create(8);
@@ -73,9 +109,14 @@ public class RamAttributes extends AbstractAttributeSet {
   private Boolean allowMisaligned = false;
   private AttributeOption typeOfEnables = Mem.USEBYTEENABLES;
   private AttributeOption ramType = VOLATILE;
+  private Instance instance = null;
 
   RamAttributes() {
     updateAttributes();
+  }
+
+  void setInstance(Instance instance) {
+    this.instance = instance;
   }
 
   static boolean hasControlledOutput(AttributeSet attrs) {
@@ -120,6 +161,7 @@ public class RamAttributes extends AbstractAttributeSet {
       changes |= !myAttributes.contains(Mem.LINE_ATTR);
       changes |= !myAttributes.contains(Mem.ALLOW_MISALIGNED);
     }
+    newList.add(CONTENTS_ATTR);
     newList.add(StdAttr.LABEL);
     newList.add(StdAttr.LABEL_FONT);
     newList.add(StdAttr.LABEL_VISIBILITY);
@@ -199,6 +241,9 @@ public class RamAttributes extends AbstractAttributeSet {
     }
     if (attr == Mem.ALLOW_MISALIGNED) {
       return (V) allowMisaligned;
+    }
+    if (attr == CONTENTS_ATTR) {
+      return (V) instance;
     }
     if (attr == CLEAR_PIN) {
       return (V) clearPin;

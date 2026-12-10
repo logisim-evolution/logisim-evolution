@@ -75,6 +75,10 @@ public class TclGeneric extends TclComponent {
     public String toStandardString(VhdlContentComponent value) {
       return value.getContent();
     }
+
+    @Override public boolean isSingleSelectionOnly() {
+      return true;
+    }
   }
 
   static class TclGenericListener implements HdlModelListener {
