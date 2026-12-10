@@ -16,14 +16,13 @@ import com.cburch.logisim.circuit.CircuitAttributes;
 import com.cburch.logisim.circuit.CircuitMutation;
 import com.cburch.logisim.circuit.SubcircuitFactory;
 import com.cburch.logisim.circuit.Wire;
-import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeSet;
-import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.ProjectActions;
+import com.cburch.logisim.proj.Projects;
 import com.cburch.logisim.std.base.Text;
 import com.cburch.logisim.std.wiring.Pin;
 import com.cburch.logisim.tools.AddTool;
@@ -173,9 +172,9 @@ public final class LogisimFileActions {
               final var circ1 = LibraryTools.getCircuitFromLibs(source, circName);
               if (circ1 == null) {
                 OptionPane.showMessageDialog(
-                    null,
+                    Projects.getTopFrame(),
                     "Fatal internal error: Cannot find a referenced circuit",
-                    "LogosimFileAction:",
+                    "LogisimFileAction:",
                     OptionPane.ERROR_MESSAGE);
                 canContinue = false;
               } else {
@@ -207,7 +206,7 @@ public final class LogisimFileActions {
                     S.get("FileMergeCancel")
                 };
                 final var response = OptionPane.showOptionDialog(
-                    null,
+                    Projects.getTopFrame(),
                     S.get("FileMergeQuestion", circ.getName()),
                     S.get("FileMergeTitle"),
                     0,
@@ -356,7 +355,7 @@ public final class LogisimFileActions {
               final var current = availableTools.get(comp.getFactory().getName().toUpperCase(Locale.ROOT));
               if (current != null) {
                 final var factory = current.getFactory();
-                if (factory instanceof SubcircuitFactory subcirc) {
+                if (factory instanceof SubcircuitFactory) {
                   final var newAttrs = factory.createAttributeSet();
                   CircuitAttributes.copyInto(comp.getAttributeSet(), newAttrs);
                   result.add(factory.createComponent(comp.getLocation(), newAttrs));
@@ -424,7 +423,7 @@ public final class LogisimFileActions {
       for (final var lib : libs) {
         if (libNames.containsKey(lib.getName().toUpperCase(Locale.ROOT))) {
           OptionPane.showMessageDialog(
-              null,
+              Projects.getTopFrame(),
               "\"" + lib.getName() + "\": " + S.get("LibraryAlreadyLoaded"),
               S.get("LibLoadErrors") + " " + lib.getName() + " !",
               OptionPane.WARNING_MESSAGE);

@@ -95,7 +95,7 @@ class MemMenu implements ActionListener, MenuExtender {
     }
   }
 
-  private void doEdit() {
+  void doEdit() {
     if (factory.getState(instance, circState) == null) return;
     final var frame = factory.getHexFrame(proj, instance, circState);
     frame.setVisible(true);

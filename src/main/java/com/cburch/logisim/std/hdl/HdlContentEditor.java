@@ -19,6 +19,7 @@ import com.cburch.logisim.gui.generic.EditorTheme;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.util.FileUtil;
+import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.JFileChoosers;
 import com.cburch.logisim.util.JInputDialog;
 import com.cburch.logisim.util.LocaleListener;
@@ -244,12 +245,13 @@ public class HdlContentEditor extends JDialog implements JInputDialog {
     pack();
 
     final var size = getSize();
-    final var screen = getToolkit().getScreenSize();
+    final var screen = GraphicsUtil.getScreenBounds(proj.getFrame());
     if (size.width > screen.width || size.height > screen.height) {
       size.width = Math.min(size.width, screen.width);
       size.height = Math.min(size.height, screen.height);
       setSize(size);
     }
+    setLocationRelativeTo(proj.getFrame());
   }
 
   private File getDefaultExportFile(File defaultFile) {

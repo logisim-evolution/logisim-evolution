@@ -17,6 +17,7 @@ import com.cburch.logisim.soc.file.ElfHeader;
 import com.cburch.logisim.soc.util.AbstractExecutionUnitWithLabelSupport;
 import com.cburch.logisim.soc.util.AssemblerAsmInstruction;
 import com.cburch.logisim.soc.util.AssemblerToken;
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
@@ -465,7 +466,7 @@ public class RV32imControlTransferInstructions implements AbstractExecutionUnitW
         default:
           errors = true;
           OptionPane.showMessageDialog(
-              null, "Severe bug in RV32imControlTransferInstructions.java");
+              KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(), "Severe bug in RV32imControlTransferInstructions.java");
           break;
       }
     }

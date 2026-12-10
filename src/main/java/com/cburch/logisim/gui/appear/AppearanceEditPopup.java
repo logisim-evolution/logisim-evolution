@@ -80,13 +80,13 @@ public class AppearanceEditPopup extends EditPopup implements EditHandler.Listen
               final var origH = cachedImg.getHeight();
 
               if (origW == targetW && origH == targetH) {
-                JOptionPane.showMessageDialog(null,
+                JOptionPane.showMessageDialog(canvas.getProject().getFrame(),
                     String.format(Strings.S.get("imageAlreadyOptimizedMessage"), origW, origH),
                     Strings.S.get("imageOptimizeConfirmTitle"),
                     JOptionPane.INFORMATION_MESSAGE);
                 return;
               }
-              final var choice = JOptionPane.showConfirmDialog(null,
+              final var choice = JOptionPane.showConfirmDialog(canvas.getProject().getFrame(),
                   String.format(Strings.S.get("imageOptimizeConfirmMessage"), origW, origH, targetW, targetH),
                   Strings.S.get("imageOptimizeConfirmTitle"),
                   JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
