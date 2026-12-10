@@ -10,6 +10,7 @@
 package com.cburch.logisim.tools;
 
 import com.cburch.logisim.gui.generic.OptionPane;
+import java.awt.Component;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
@@ -30,11 +31,13 @@ public class MatrixPlacerDialog extends JPanel implements ActionListener {
   private final JComboBox<Integer> distanceY = new JComboBox<>();
   private final JTextField labelField = new JTextField();
   private final String compName;
+  private final Component parent;
 
-  public MatrixPlacerDialog(MatrixPlacerInfo value, String name, boolean isAutoLabelerActive) {
+  public MatrixPlacerDialog(MatrixPlacerInfo value, String name, boolean isAutoLabelerActive, Component parent) {
     super();
     compName = name;
     matrixInfo = value;
+    this.parent = parent;
 
     final var gbl = new GridBagLayout();
     final var gbc = new GridBagConstraints();
@@ -164,7 +167,7 @@ public class MatrixPlacerDialog extends JPanel implements ActionListener {
     labelField.setText(matrixInfo.getLabel());
     boolean ret =
         OptionPane.showOptionDialog(
-                null,
+                parent,
                 this,
                 "Matrix Place component \"" + compName + "\"",
                 OptionPane.OK_CANCEL_OPTION,
