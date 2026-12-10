@@ -17,6 +17,7 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.fpga.hdlgenerator.InlinedHdlGeneratorFactory;
+import com.cburch.logisim.gui.icons.DoNotConnectIcon;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.instance.InstanceState;
@@ -37,7 +38,7 @@ public class DoNotConnect extends InstanceFactory {
 
   public DoNotConnect() {
     super(_ID, S.getter("noConnectionComponent"), new InlinedHdlGeneratorFactory());
-    setIconName("noconnect.gif");
+    setIcon(new DoNotConnectIcon());
     setAttributes(new Attribute[] {StdAttr.WIDTH}, new Object[] {BitWidth.ONE});
     setKeyConfigurator(new BitWidthConfigurator(StdAttr.WIDTH));
     setPorts(new Port[] {new Port(0, 0, Port.INOUT, StdAttr.WIDTH)});

@@ -28,6 +28,7 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.gui.icons.RealTimeClockIcon;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceComponent;
 import com.cburch.logisim.instance.InstanceData;
@@ -81,7 +82,7 @@ public class RealTimeClock extends InstanceFactory {
           SIZE_MEDIUM,
         });
     setFacingAttribute(StdAttr.FACING);
-    setIconName("realtimeclock.gif");
+    setIcon(new RealTimeClockIcon());
   }
 
   private static class TimeState implements InstanceData, Cloneable, ActionListener {

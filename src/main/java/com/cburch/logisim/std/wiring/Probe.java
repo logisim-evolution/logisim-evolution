@@ -21,6 +21,7 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.gui.icons.ProbeIcon;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceData;
 import com.cburch.logisim.instance.InstanceFactory;
@@ -37,6 +38,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
+import java.util.Map;
 import java.util.Objects;
 
 public class Probe extends InstanceFactory implements DynamicElementProvider {
@@ -272,9 +274,14 @@ public class Probe extends InstanceFactory implements DynamicElementProvider {
 
   public static final Probe FACTORY = new Probe();
 
+  private static final Map<Direction, ProbeIcon> ICONS = Map.of(
+      Direction.EAST, new ProbeIcon(Direction.EAST),
+      Direction.WEST, new ProbeIcon(Direction.WEST),
+      Direction.NORTH, new ProbeIcon(Direction.NORTH),
+      Direction.SOUTH, new ProbeIcon(Direction.SOUTH));
+
   public Probe() {
     super(_ID, S.getter("probeComponent"));
-    setIconName("probe.gif");
     setKeyConfigurator(new DirectionConfigurator(StdAttr.LABEL_LOC, KeyEvent.ALT_DOWN_MASK));
     setFacingAttribute(StdAttr.FACING);
     setInstanceLogger(ProbeLogger.class);
@@ -330,6 +337,12 @@ public class Probe extends InstanceFactory implements DynamicElementProvider {
   //
   // graphics methods
   //
+  @Override
+  public void paintIcon(InstancePainter painter) {
+    final var facing = painter.getAttributeValue(StdAttr.FACING);
+    ICONS.get(facing).paintIcon(painter.getDestination(), painter.getGraphics(), 2, 2);
+  }
+
   @Override
   public void paintGhost(InstancePainter painter) {
     Graphics g = painter.getGraphics();

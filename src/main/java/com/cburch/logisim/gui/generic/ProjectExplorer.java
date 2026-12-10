@@ -108,6 +108,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
 
     proj.addProjectListener(myListener);
     AppPreferences.GATE_SHAPE.addPropertyChangeListener(myListener);
+    AppPreferences.COMPONENT_ICON_COLOR.addPropertyChangeListener(myListener);
     AppPreferences.UI_ANTIALIASING.addPropertyChangeListener(myListener);
     LocaleManager.addLocaleListener(this);
     DefaultTreeCellRenderer renderer = (DefaultTreeCellRenderer) getCellRenderer();
@@ -431,7 +432,8 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     @Override
     public void propertyChange(PropertyChangeEvent event) {
       if (AppPreferences.GATE_SHAPE.isSource(event)
-          || AppPreferences.UI_ANTIALIASING.isSource(event)) {
+          || AppPreferences.UI_ANTIALIASING.isSource(event)
+          || AppPreferences.COMPONENT_ICON_COLOR.isSource(event)) {
         ProjectExplorer.this.repaint();
       }
     }

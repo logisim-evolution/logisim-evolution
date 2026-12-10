@@ -16,13 +16,14 @@ public class MatrixKeypadIcon extends BaseIcon {
 
   @Override
   protected void paintIcon(Graphics2D g2) {
+    final var iconColor = g2.getColor();
     final var iconOffset = scale(1);
     final var bodySize = scale(14);
     final var cornerRadius = scale(2);
 
     g2.setColor(new Color(50, 50, 50));
     g2.fillRoundRect(iconOffset, iconOffset, bodySize, bodySize, cornerRadius, cornerRadius);
-    g2.setColor(Color.BLACK);
+    g2.setColor(iconColor);
     g2.drawRoundRect(iconOffset, iconOffset, bodySize, bodySize, cornerRadius, cornerRadius);
 
     final var keySize = scale(2);
@@ -37,7 +38,7 @@ public class MatrixKeypadIcon extends BaseIcon {
         final var isRedKey = (column == 3 || row == 3);
         g2.setColor(isRedKey ? new Color(220, 40, 40) : new Color(0, 170, 220));
         g2.fillRect(keyX, keyY, keySize, keySize);
-        g2.setColor(Color.BLACK);
+        g2.setColor(iconColor);
         g2.drawRect(keyX, keyY, keySize, keySize);
       }
     }
