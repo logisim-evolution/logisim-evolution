@@ -28,9 +28,9 @@ public class FpRoundHdlGeneratorFactory extends FpHdlGeneratorFactory {
   protected void definePortsAndWires(AttributeSet attrs) {
     final var width = fpWidth(attrs);
     myPorts
-            .add(Port.INPUT, "dataIn", width, FpRound.IN)
-            .add(Port.OUTPUT, "result", width, FpRound.OUT)
-            .add(Port.OUTPUT, ERROR_PORT, 1, FpRound.ERR);
+        .add(Port.INPUT, "dataIn", width, FpRound.IN)
+        .add(Port.OUTPUT, "result", width, FpRound.OUT)
+        .add(Port.OUTPUT, ERROR_PORT, 1, FpRound.ERR);
     myWires.addWire("s_result", width);
   }
 
@@ -38,17 +38,17 @@ public class FpRoundHdlGeneratorFactory extends FpHdlGeneratorFactory {
   public LineBuffer getModuleFunctionality(Netlist theNetlist, AttributeSet attrs) {
     final var hdl = new FpHdl(fpWidth(attrs)).addRound(mode(attrs));
     return FpHdl.wrap(
-            select(
-                    """
-                            s_result <= fp_round(dataIn);
-                            result   <= s_result;
-                            fpError  <= '1' when fp_isnan(dataIn) else '0';
-                            """,
-                    """
-                            assign s_result = fp_round(dataIn);
-                            assign result   = s_result;
-                            assign fpError  = fp_isnan(dataIn);
-                            """),
-            hdl);
+        select(
+            """
+            s_result <= fp_round(dataIn);
+            result   <= s_result;
+            fpError  <= '1' when fp_isnan(dataIn) else '0';
+            """,
+            """
+            assign s_result = fp_round(dataIn);
+            assign result   = s_result;
+            assign fpError  = fp_isnan(dataIn);
+            """),
+        hdl);
   }
 }
