@@ -26,6 +26,7 @@ import com.cburch.logisim.util.StringUtil;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Objects;
 
 public class VgaState implements SocBusSlaveInterface, SocBusSnifferInterface, SocBusMasterInterface {
 
@@ -199,7 +200,7 @@ public class VgaState implements SocBusSlaveInterface, SocBusSnifferInterface, S
   }
 
   public boolean setStartAddress(Integer value) {
-    if (startAddress == value)
+    if (Objects.equals(startAddress, value))
       return false;
     startAddress = value;
     firememMapChanged();
@@ -222,7 +223,7 @@ public class VgaState implements SocBusSlaveInterface, SocBusSnifferInterface, S
   }
 
   public boolean setVgaBufferStartAddress(Integer value) {
-    if (value == vgaBufferAddress)
+    if (Objects.equals(value, vgaBufferAddress))
       return false;
     vgaBufferAddress = value;
     VgaDisplayState data = getRegCurrentState();

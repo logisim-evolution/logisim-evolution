@@ -46,13 +46,13 @@ public class SoftwaresOptions extends OptionsPanel {
       } else if (source == questaValidationCheckBox) {
         AppPreferences.QUESTA_VALIDATION.setBoolean(questaValidationCheckBox.isSelected());
       } else if (source == quartusPathButton) {
-        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_ALTERA);
+        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_ALTERA, getPreferencesFrame());
       } else if (source == isePathButton) {
-        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_XILINX);
+        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_XILINX, getPreferencesFrame());
       } else if (source == vivadoPathButton) {
-        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_VIVADO);
+        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_VIVADO, getPreferencesFrame());
       } else if (source == openfpgaPathButton) {
-        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_OPENFPGA);
+        FpgaCommander.selectToolPath(VendorSoftware.VENDOR_OPENFPGA, getPreferencesFrame());
       }
     }
 
