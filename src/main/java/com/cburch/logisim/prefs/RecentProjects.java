@@ -224,4 +224,21 @@ class RecentProjects implements PreferenceChangeListener {
     final var index = getReplacementIndex(now, fileToSave);
     updateInto(index, now, fileToSave);
   }
+
+  public void removeRecent(File file) {
+    for (var i = 0; i < NUM_RECENT; i++) {
+      if (file.equals(recentFiles[i])) {
+        final var oldFile = recentFiles[i];
+        final var oldTime = recentTimes[i];
+        recentFiles[i] = null;
+        recentTimes[i] = 0;
+        AppPreferences.getPrefs().remove(BASE_PROPERTY + i);
+        AppPreferences.firePropertyChange(
+            AppPreferences.RECENT_PROJECTS,
+            new FileTime(oldFile, oldTime),
+            new FileTime(null, 0));
+        return;
+      }
+    }
+  }
 }

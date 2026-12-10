@@ -16,6 +16,7 @@ import com.cburch.logisim.fpga.settings.BoardList;
 import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.util.JFileChoosers;
 import java.awt.Color;
+import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
@@ -157,7 +158,7 @@ public class FpgaBoards implements ActionListener {
   @Override
   public void actionPerformed(ActionEvent e) {
     if (e.getSource().equals(addButton)) {
-      addBoard(false);
+      addBoard(false, OptionPane.getFrameForComponent(addButton));
     } else if (e.getSource().equals(removeButton)) {
       final var board = boardNamesList.getSelectedValue();
       if (removeBoard(board)) {
@@ -165,8 +166,7 @@ public class FpgaBoards implements ActionListener {
           if (boardSelector != null && boardSelector.getItemCount() >= 2)
             AppPreferences.SelectedBoard.set(boardSelector.getItemAt(1));
           else {
-            boardSelector = new JComboBox<>();
-            rebuildBoardSelector(false, null);
+            boardSelector();
             AppPreferences.SelectedBoard.set(boardSelector.getItemAt(1));
           }
         }
@@ -181,7 +181,8 @@ public class FpgaBoards implements ActionListener {
     } else if (e.getSource().equals(boardSelector)) {
       if (boardSelector.getSelectedItem() == null) return;
       if (boardSelector.getSelectedItem().equals("Other")) {
-        if (!addBoard(true)) rebuildBoardSelector(false, null);
+        boardSelector.hidePopup();
+        if (!addBoard(true, OptionPane.getFrameForComponent(boardSelector))) rebuildBoardSelector(false, null);
       } else {
         AppPreferences.SelectedBoard.set(boardSelector.getSelectedItem().toString());
       }
@@ -445,23 +446,23 @@ public class FpgaBoards implements ActionListener {
    * @param updateSelection Whether to update the board selection or not.
    * @return True if a board was successfully added; False otherwise.
    */
-  private boolean addBoard(boolean updateSelection) {
+  private boolean addBoard(boolean updateSelection, Frame parent) {
     if (extBoardModel.getSize() >= MaxBoards) {
       OptionPane.showMessageDialog(
-          null, S.get("MaxBoardsReached"), S.get("AddExternalBoards"), OptionPane.ERROR_MESSAGE);
+          parent, S.get("MaxBoardsReached"), S.get("AddExternalBoards"), OptionPane.ERROR_MESSAGE);
       return false;
     }
-    var boardFileName = getBoardFile();
+    var boardFileName = getBoardFile(parent);
     if (boardFileName == null) return false;
     var test = new BoardReaderClass(boardFileName);
     if (test.getBoardInformation() == null) {
       OptionPane.showMessageDialog(
-          null, S.get("InvalidFileFormat"), S.get("AddExternalBoards"), OptionPane.ERROR_MESSAGE);
+          parent, S.get("InvalidFileFormat"), S.get("AddExternalBoards"), OptionPane.ERROR_MESSAGE);
       return false;
     }
     if (buildInBoards.getBoardNames().contains(BoardList.getBoardName(boardFileName))) {
       OptionPane.showMessageDialog(
-          null,
+          parent,
           S.get("BoardPreset") + "\"" + BoardList.getBoardName(boardFileName) + "\"",
           S.get("AddExternalBoards"),
           OptionPane.ERROR_MESSAGE);
@@ -480,7 +481,7 @@ public class FpgaBoards implements ActionListener {
    *
    * @return The selected file path or null if no file was chosen.
    */
-  private String getBoardFile() {
+  private String getBoardFile(Frame parent) {
     final var fc = JFileChoosers.createAt(new File(AppPreferences.FPGA_Workspace.get()));
     final var filter = new FileNameExtensionFilter("Board files", "xml", "xml");
     fc.setFileFilter(filter);
@@ -490,7 +491,7 @@ public class FpgaBoards implements ActionListener {
       fc.setSelectedFile(test);
     }
     fc.setDialogTitle(S.get("BoardSelection"));
-    final var retval = fc.showOpenDialog(null);
+    final var retval = fc.showOpenDialog(parent);
     if (retval == JFileChooser.APPROVE_OPTION) {
       final var file = fc.getSelectedFile();
       return file.getPath();

@@ -118,6 +118,7 @@ public class Ram extends Mem {
   @Override
   protected void configureNewInstance(Instance instance) {
     super.configureNewInstance(instance);
+    ((RamAttributes) instance.getAttributeSet()).setInstance(instance);
     instance.addAttributeListener();
   }
 

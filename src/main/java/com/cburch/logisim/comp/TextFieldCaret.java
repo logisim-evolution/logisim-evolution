@@ -18,6 +18,7 @@ import com.cburch.logisim.util.GraphicsUtil;
 import com.cburch.logisim.util.MacCompatibility;
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
@@ -60,6 +61,9 @@ class TextFieldCaret implements Caret, TextFieldListener, TextEditActions {
     this.curText = field.getText();
     this.pos = pos;
     this.end = pos;
+
+    final var font = field.getFont();
+    if (font != null) g.setFont(font);
 
     field.addTextFieldListener(this);
   }
@@ -134,6 +138,21 @@ class TextFieldCaret implements Caret, TextFieldListener, TextEditActions {
   @Override
   public String getText() {
     return curText;
+  }
+
+  @Override
+  public Rectangle getCaretBounds(Graphics graphics) {
+    if (graphics == null) return null;
+    final var x = field.getX();
+    final var y = field.getY();
+    if (field.getFont() != null) graphics.setFont(field.getFont());
+    return GraphicsUtil.getTextCursor(
+        graphics, curText, x, y, pos, field.getHAlign(), field.getVAlign());
+  }
+
+  @Override
+  public int getInsertPositionOffset() {
+    return pos;
   }
 
   @Override
@@ -396,7 +415,9 @@ class TextFieldCaret implements Caret, TextFieldListener, TextEditActions {
     end = pos;
   }
 
-  private String getSelectedText() {
+  @Override
+  public String getSelectedText() {
+    if (pos == end) return null;
     final var pp = Math.min(pos, end);
     final var ee = Math.max(pos, end);
     return curText.substring(pp, ee);
