@@ -1,0 +1,79 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="changed" content="2026-12-06T00:00:00.000000000">
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta http-equiv="Content-Language" content="en">
+    <title>Binary to BCD</title>
+    <link rel="stylesheet" type="text/css" href="../../style.css">
+  </head>
+  <body>
+    <div class="maindiv">
+      <h1>
+        <img class="iconlibs" src="../../../../icons/6464/bfh.png"
+            alt="Binary to BCD icon" width="32" height="32" align="middle">
+        <em>Binary to BCD</em>
+      </h1>
+      <table>
+        <tbody>
+          <tr>
+            <td><strong>Library:</strong></td>
+            <td><a href="index.html">BFH mega functions</a></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Behavior</h2>
+      <p>
+        Converts an unsigned binary value into binary-coded decimal (BCD) digits. Each output
+        carries one decimal digit as a 4-bit value, from the ones digit up to the most significant
+        digit that the input width can produce.
+      </p>
+      <p>
+        The number of outputs depends on <q>Binary Data Bits</q>: 4 to 6 bits give two digits
+        (1 and 10), 7 to 9 bits give three digits (1, 10 and 100), and 10 to 13 bits give four
+        digits (1, 10, 100 and 1000).
+      </p>
+      <p>
+        If the input is not fully defined, or contains unknown or error bits, the outputs do not
+        hold a meaningful BCD value.
+      </p>
+      <p>
+        A <a href="bcd2sevenseg.html">BCD to seven segment</a> component can be connected to each
+        output to drive a <a href="../io/7seg.html">7-Segment Display</a>.
+      </p>
+
+      <h2>Pins</h2>
+      <dl>
+        <dt>West edge, labeled <var>Bin</var> (input, bit width matches Binary Data Bits)</dt>
+        <dd>The unsigned binary value to convert.</dd>
+        <dt>North edge, labeled <var>1</var>, <var>10</var>, <var>100</var>, <var>1000</var>
+          (outputs, 4 bits each)</dt>
+        <dd>
+          The decimal digits of the input value, in BCD. The most significant digit is on the left and the ones digit
+          on the right; only as
+          many outputs as needed for the configured width are present.
+        </dd>
+      </dl>
+
+      <h2>Attributes</h2>
+      <p>
+        When the component is selected or being added, the digits 0 through 9 alter its
+        <q>Binary Data Bits</q> attribute.
+      </p>
+      <dl>
+        <dt>Binary Data Bits</dt>
+        <dd>The bit width of the binary input, from 4 to 13 bits. The default is 9.</dd>
+      </dl>
+
+      <h2>Poke Tool Behavior</h2>
+      <p>None.</p>
+
+      <h2>Text Tool Behavior</h2>
+      <p>None.</p>
+
+      <p><a href="../index.html">Back to <em>Library Reference</em></a></p>
+    </div>
+  </body>
+</html>
