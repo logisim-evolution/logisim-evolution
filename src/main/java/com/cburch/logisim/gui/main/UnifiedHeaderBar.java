@@ -116,6 +116,8 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   // Right Controls
   private JPanel leftPanel;
   private JPanel rightPanel;
+  private JPanel pickerSeparator;
+  private JPanel toolbarSeparator;
   private JLabel simStatusLabel;
   private JToggleButton playPauseButton;
   private JButton stepButton;
@@ -127,7 +129,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private JButton zoomInButton;
 
   public UnifiedHeaderBar(Frame frame, Project project) {
-    super(null); // Custom absolute-centered layout manager
+    super(null); // Custom header bar layout manager
     setLayout(new HeaderBarLayout());
     this.frame = frame;
     this.project = project;
@@ -171,7 +173,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     // -------------------------------------------------------------------------
     // LEFT: Sidebar toggle | New / Open / Save | Undo / Redo
     // -------------------------------------------------------------------------
-    leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
+    leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, AppPreferences.getScaled(3), 0));
     leftPanel.setOpaque(false);
 
     sidebarButton = createFlatButton(new SidebarToggleIcon(), S.get("headerToggleSidebar"));
@@ -208,21 +210,21 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     });
 
     leftPanel.add(sidebarButton);
-    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(4)));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
     leftPanel.add(createVerticalSeparator());
-    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(4)));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
     leftPanel.add(newButton);
     leftPanel.add(openButton);
     leftPanel.add(saveButton);
-    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(4)));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
     leftPanel.add(createVerticalSeparator());
-    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(4)));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
     leftPanel.add(undoButton);
     leftPanel.add(redoButton);
     add(leftPanel);
 
     // -------------------------------------------------------------------------
-    // CENTER: Circuit Hierarchy Breadcrumb & Switcher
+    // CENTER: Docked Toolbar or Centered Circuit Switcher
     // -------------------------------------------------------------------------
     centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
     centerPanel.setOpaque(false);
@@ -256,6 +258,15 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         "arc: 6; margin: 3,12,3,8; borderWidth: 1; borderColor: $Component.borderColor; background: $Group.background;");
     circuitPickerButton.addActionListener(e -> showCircuitMenu(circuitPickerButton));
 
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    pickerSeparator = createVerticalSeparator();
+    pickerSeparator.setVisible(false);
+    leftPanel.add(pickerSeparator);
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    toolbarSeparator = createVerticalSeparator();
+    toolbarSeparator.setVisible(false);
+    leftPanel.add(toolbarSeparator);
     centerPanel.add(circuitPickerButton);
     add(centerPanel);
 
@@ -867,6 +878,44 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     }
   }
 
+  public void setToolbar(com.cburch.draw.toolbar.Toolbar toolbar) {
+    if (centerPanel != null && toolbar != null) {
+      centerPanel.removeAll();
+      if (circuitPickerButton != null && circuitPickerButton.getParent() != leftPanel) {
+        leftPanel.add(circuitPickerButton, leftPanel.getComponentCount() - 2);
+      }
+      if (pickerSeparator != null) {
+        pickerSeparator.setVisible(true);
+      }
+      if (toolbarSeparator != null) {
+        toolbarSeparator.setVisible(true);
+      }
+      toolbar.setOrientation(com.cburch.draw.toolbar.Toolbar.HORIZONTAL);
+      toolbar.setOpaque(false);
+      centerPanel.add(toolbar);
+      revalidate();
+      repaint();
+    }
+  }
+
+  public void removeToolbar(com.cburch.draw.toolbar.Toolbar toolbar) {
+    if (centerPanel != null && toolbar != null && toolbar.getParent() == centerPanel) {
+      centerPanel.remove(toolbar);
+      toolbar.setOpaque(true);
+      if (pickerSeparator != null) {
+        pickerSeparator.setVisible(false);
+      }
+      if (toolbarSeparator != null) {
+        toolbarSeparator.setVisible(false);
+      }
+      if (circuitPickerButton != null && circuitPickerButton.getParent() != centerPanel) {
+        centerPanel.add(circuitPickerButton);
+      }
+      revalidate();
+      repaint();
+    }
+  }
+
   public JButton getUndoButton() {
     return undoButton;
   }
@@ -918,7 +967,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   }
 
   // ---------------------------------------------------------------------------
-  // Custom Absolute-Centered Layout Manager
+  // Custom Header Bar Layout Manager
   // ---------------------------------------------------------------------------
   private class HeaderBarLayout implements java.awt.LayoutManager {
     @Override
@@ -970,21 +1019,19 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         rightPanel.setBounds(rx, ry, rightW, rd.height);
       }
 
-      // 3. Center circuit switcher across total bar width
+      // 3. Center circuit switcher when toolbar is not at North; otherwise left-align toolbar
       if (centerPanel != null) {
         Dimension cd = centerPanel.getPreferredSize();
-        int cx = (totalW - cd.width) / 2;
+        int minLeft = insets.left + leftW + AppPreferences.getScaled(6);
+        int maxRight = totalW - insets.right - rightW - 8;
+        int availW = Math.max(0, maxRight - minLeft);
+        int cw = Math.min(cd.width, availW);
         int cy = insets.top + (availH - cd.height) / 2;
-
-        // Prevent overlap if window gets too narrow
-        int minLeft = insets.left + leftW + 8;
-        int maxRight = totalW - insets.right - rightW - cd.width - 8;
-        if (cx < minLeft) {
-          cx = minLeft;
-        } else if (cx > maxRight) {
-          cx = maxRight;
+        int cx = minLeft;
+        if (circuitPickerButton != null && circuitPickerButton.getParent() == centerPanel) {
+          cx = Math.max(minLeft, Math.min((totalW - cw) / 2, maxRight - cw));
         }
-        centerPanel.setBounds(cx, cy, cd.width, cd.height);
+        centerPanel.setBounds(cx, cy, cw, cd.height);
       }
     }
   }
