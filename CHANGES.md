@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Added header New/Open/Save, docked NORTH toolbar, and improved ToolbarButton styling [#3280] (@friendsgamingyt611-sys).
   * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
   * Add (v)hdl support for the floating point Multiplier component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)

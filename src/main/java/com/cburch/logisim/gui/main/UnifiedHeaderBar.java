@@ -11,14 +11,20 @@ package com.cburch.logisim.gui.main;
 
 import com.cburch.logisim.circuit.Simulator;
 import com.cburch.logisim.circuit.SubcircuitFactory;
+import com.cburch.logisim.file.LibraryEvent;
+import com.cburch.logisim.file.LibraryListener;
+import com.cburch.logisim.file.LogisimFile;
 import static com.cburch.logisim.gui.Strings.S;
 import com.cburch.logisim.gui.generic.ProjectExplorer;
 import com.cburch.logisim.gui.generic.ZoomModel;
 import com.cburch.logisim.gui.icons.symbolic.ChevronDownIcon;
+import com.cburch.logisim.gui.icons.symbolic.NewFileIcon;
+import com.cburch.logisim.gui.icons.symbolic.OpenFileIcon;
 import com.cburch.logisim.gui.icons.symbolic.PauseIcon;
 import com.cburch.logisim.gui.icons.symbolic.PlayIcon;
 import com.cburch.logisim.gui.icons.symbolic.RedoIcon;
 import com.cburch.logisim.gui.icons.symbolic.ResetIcon;
+import com.cburch.logisim.gui.icons.symbolic.SaveIcon;
 import com.cburch.logisim.gui.icons.symbolic.SidebarToggleIcon;
 import com.cburch.logisim.gui.icons.symbolic.StepIcon;
 import com.cburch.logisim.gui.icons.symbolic.TickFullIcon;
@@ -31,6 +37,7 @@ import com.cburch.logisim.gui.menu.MenuSimulate;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.prefs.PrefMonitorKeyStroke;
 import com.cburch.logisim.proj.Project;
+import com.cburch.logisim.proj.ProjectActions;
 import com.cburch.logisim.proj.ProjectEvent;
 import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.util.FontUtil;
@@ -73,7 +80,7 @@ import javax.swing.UIManager;
  * Unified HeaderBar for Logisim-Evolution.
  * Unified control panel for workspace state, simulation, zoom, and navigation.
  */
-public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectListener {
+public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectListener, LibraryListener {
 
   private static final Color COLOR_RUNNING = new Color(51, 209, 122); // #33d17a
   private static final Color COLOR_PAUSED_DARK = new Color(229, 165, 10); // Amber
@@ -83,6 +90,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private final Frame frame;
   private final Project project;
   private Simulator.StatusListener simListener;
+  private LogisimFile listenedFile;
   private ZoomModel activeZoomModel;
   private PropertyChangeListener zoomListener;
   private PropertyChangeListener editorViewListener;
@@ -95,6 +103,9 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
   // Left Controls
   private JButton sidebarButton;
+  private JButton newButton;
+  private JButton openButton;
+  private JButton saveButton;
   private JButton undoButton;
   private JButton redoButton;
 
@@ -105,6 +116,8 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   // Right Controls
   private JPanel leftPanel;
   private JPanel rightPanel;
+  private JPanel pickerSeparator;
+  private JPanel toolbarSeparator;
   private JLabel simStatusLabel;
   private JToggleButton playPauseButton;
   private JButton stepButton;
@@ -116,7 +129,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private JButton zoomInButton;
 
   public UnifiedHeaderBar(Frame frame, Project project) {
-    super(null); // Custom absolute-centered layout manager
+    super(null); // Custom header bar layout manager
     setLayout(new HeaderBarLayout());
     this.frame = frame;
     this.project = project;
@@ -158,34 +171,60 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
   private void initComponents() {
     // -------------------------------------------------------------------------
-    // LEFT: Sidebar toggle + Undo / Redo
+    // LEFT: Sidebar toggle | New / Open / Save | Undo / Redo
     // -------------------------------------------------------------------------
-    leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+    leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, AppPreferences.getScaled(3), 0));
     leftPanel.setOpaque(false);
 
-    sidebarButton = createPillButton(new SidebarToggleIcon(), S.get("headerToggleSidebar"));
+    sidebarButton = createFlatButton(new SidebarToggleIcon(), S.get("headerToggleSidebar"));
     sidebarButton.addActionListener(e -> frame.toggleSidebar());
 
-    undoButton = createPillButton(new UndoIcon(), S.get("editCantUndoItem") + " (" + ((PrefMonitorKeyStroke) AppPreferences.HOTKEY_EDIT_UNDO).getDisplayString() + ")");
+    newButton = createFlatButton(new NewFileIcon(), S.get("fileNewItem"));
+    newButton.addActionListener(e -> ProjectActions.doNew(project));
+
+    openButton = createFlatButton(new OpenFileIcon(), S.get("fileOpenItem"));
+    openButton.addActionListener(e -> {
+      final var newProj = ProjectActions.doOpen(frame, project);
+      if (newProj != null && project != null && project.isBlank()) {
+        ProjectActions.doClose(project);
+      }
+    });
+
+    saveButton = createFlatButton(new SaveIcon(), S.get("fileSaveItem"));
+    saveButton.addActionListener(e -> {
+      if (project != null) {
+        ProjectActions.doSave(project);
+      }
+    });
+
+    undoButton = createFlatButton(new UndoIcon(), S.get("editCantUndoItem") + " (" + ((PrefMonitorKeyStroke) AppPreferences.HOTKEY_EDIT_UNDO).getDisplayString() + ")");
     undoButton.addActionListener(e -> {
       if (project != null)
         project.undoAction();
     });
 
-    redoButton = createPillButton(new RedoIcon(), S.get("editCantRedoItem") + " (" + ((PrefMonitorKeyStroke) AppPreferences.HOTKEY_EDIT_REDO).getDisplayString() + ")");
+    redoButton = createFlatButton(new RedoIcon(), S.get("editCantRedoItem") + " (" + ((PrefMonitorKeyStroke) AppPreferences.HOTKEY_EDIT_REDO).getDisplayString() + ")");
     redoButton.addActionListener(e -> {
       if (project != null)
         project.redoAction();
     });
 
     leftPanel.add(sidebarButton);
-    leftPanel.add(Box.createHorizontalStrut(6));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    leftPanel.add(createVerticalSeparator());
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    leftPanel.add(newButton);
+    leftPanel.add(openButton);
+    leftPanel.add(saveButton);
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    leftPanel.add(createVerticalSeparator());
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
     leftPanel.add(undoButton);
     leftPanel.add(redoButton);
     add(leftPanel);
 
     // -------------------------------------------------------------------------
-    // CENTER: Circuit Hierarchy Breadcrumb & Switcher
+    // CENTER: Docked Toolbar or Centered Circuit Switcher
     // -------------------------------------------------------------------------
     centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
     centerPanel.setOpaque(false);
@@ -219,6 +258,15 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         "arc: 6; margin: 3,12,3,8; borderWidth: 1; borderColor: $Component.borderColor; background: $Group.background;");
     circuitPickerButton.addActionListener(e -> showCircuitMenu(circuitPickerButton));
 
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    pickerSeparator = createVerticalSeparator();
+    pickerSeparator.setVisible(false);
+    leftPanel.add(pickerSeparator);
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    leftPanel.add(Box.createHorizontalStrut(AppPreferences.getScaled(6)));
+    toolbarSeparator = createVerticalSeparator();
+    toolbarSeparator.setVisible(false);
+    leftPanel.add(toolbarSeparator);
     centerPanel.add(circuitPickerButton);
     add(centerPanel);
 
@@ -330,12 +378,31 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     return AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? COLOR_PAUSED_DARK : COLOR_PAUSED_LIGHT;
   }
 
-  private JButton createPillButton(VectorBaseIcon icon, String tooltip) {
+  private JButton createFlatButton(VectorBaseIcon icon, String tooltip) {
     JButton btn = new JButton(icon);
     btn.setToolTipText(tooltip);
-    btn.putClientProperty(FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_ROUND_RECT);
-    btn.putClientProperty(FlatClientProperties.STYLE, "arc: 6; margin: 4,8,4,8; background: $Group.background; borderWidth: 1; borderColor: $Component.borderColor;");
+    btn.putClientProperty(
+        FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_TOOLBAR_BUTTON);
+    btn.putClientProperty(FlatClientProperties.STYLE, "margin: 3,4,3,4;");
     return btn;
+  }
+
+  private JPanel createVerticalSeparator() {
+    final var sep = new JPanel() {
+      @Override
+      protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.setColor(
+            AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
+                ? new Color(0x6E, 0x73, 0x7B)
+                : new Color(0x9A, 0xA0, 0xA8));
+        final int x = getWidth() / 2;
+        g.drawLine(x, 0, x, getHeight() - 1);
+      }
+    };
+    sep.setOpaque(false);
+    sep.setPreferredSize(new Dimension(AppPreferences.getScaled(4), AppPreferences.getScaled(18)));
+    return sep;
   }
 
   private void stylePillItem(JButton btn) {
@@ -376,6 +443,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     }
 
     project.addProjectListener(this);
+    attachFileListener(project.getLogisimFile());
 
     if (frame != null) {
       zoomListener =
@@ -427,6 +495,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     }
     if (project != null) {
       project.removeProjectListener(this);
+      attachFileListener(null);
       final var sim = project.getSimulator();
       if (sim != null && simListener != null) {
         sim.removeSimulatorListener(simListener);
@@ -500,6 +569,9 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   }
 
   public void updateUndoRedo() {
+    if (saveButton != null) {
+      saveButton.setEnabled(project != null && project.isFileDirty());
+    }
     if (undoButton == null || redoButton == null || project == null)
       return;
     final var last = project.getLastAction();
@@ -749,9 +821,41 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     }
   }
 
+  private void attachFileListener(LogisimFile nextFile) {
+    if (listenedFile != nextFile) {
+      if (listenedFile != null) {
+        listenedFile.removeLibraryListener(this);
+      }
+      listenedFile = nextFile;
+      if (listenedFile != null) {
+        listenedFile.addLibraryListener(this);
+      }
+    }
+  }
+
+  @Override
+  public void libraryChanged(LibraryEvent event) {
+    if (event.getAction() == LibraryEvent.DIRTY_STATE) {
+      final Runnable syncDirty = () -> {
+        updateUndoRedo();
+        if (circuitPickerButton != null) {
+          circuitPickerButton.repaint();
+        }
+      };
+      if (SwingUtilities.isEventDispatchThread()) {
+        syncDirty.run();
+      } else {
+        SwingUtilities.invokeLater(syncDirty);
+      }
+    }
+  }
+
   @Override
   public void projectChanged(ProjectEvent event) {
     int act = event.getAction();
+    if (act == ProjectEvent.ACTION_SET_FILE) {
+      attachFileListener(project != null ? project.getLogisimFile() : null);
+    }
     if (act == ProjectEvent.ACTION_SET_CURRENT
         || act == ProjectEvent.ACTION_SET_FILE
         || act == ProjectEvent.ACTION_SET_STATE) {
@@ -774,6 +878,44 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     }
   }
 
+  public void setToolbar(com.cburch.draw.toolbar.Toolbar toolbar) {
+    if (centerPanel != null && toolbar != null) {
+      centerPanel.removeAll();
+      if (circuitPickerButton != null && circuitPickerButton.getParent() != leftPanel) {
+        leftPanel.add(circuitPickerButton, leftPanel.getComponentCount() - 2);
+      }
+      if (pickerSeparator != null) {
+        pickerSeparator.setVisible(true);
+      }
+      if (toolbarSeparator != null) {
+        toolbarSeparator.setVisible(true);
+      }
+      toolbar.setOrientation(com.cburch.draw.toolbar.Toolbar.HORIZONTAL);
+      toolbar.setOpaque(false);
+      centerPanel.add(toolbar);
+      revalidate();
+      repaint();
+    }
+  }
+
+  public void removeToolbar(com.cburch.draw.toolbar.Toolbar toolbar) {
+    if (centerPanel != null && toolbar != null && toolbar.getParent() == centerPanel) {
+      centerPanel.remove(toolbar);
+      toolbar.setOpaque(true);
+      if (pickerSeparator != null) {
+        pickerSeparator.setVisible(false);
+      }
+      if (toolbarSeparator != null) {
+        toolbarSeparator.setVisible(false);
+      }
+      if (circuitPickerButton != null && circuitPickerButton.getParent() != centerPanel) {
+        centerPanel.add(circuitPickerButton);
+      }
+      revalidate();
+      repaint();
+    }
+  }
+
   public JButton getUndoButton() {
     return undoButton;
   }
@@ -791,6 +933,15 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private void updateTooltips() {
     if (sidebarButton != null) {
       sidebarButton.setToolTipText(S.get("headerToggleSidebar"));
+    }
+    if (newButton != null) {
+      newButton.setToolTipText(S.get("fileNewItem"));
+    }
+    if (openButton != null) {
+      openButton.setToolTipText(S.get("fileOpenItem"));
+    }
+    if (saveButton != null) {
+      saveButton.setToolTipText(S.get("fileSaveItem"));
     }
     if (stepButton != null) {
       stepButton.setToolTipText(S.get("simulateStepTip") + " (" + ((PrefMonitorKeyStroke) AppPreferences.HOTKEY_SIM_STEP).getDisplayString() + ")");
@@ -816,7 +967,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   }
 
   // ---------------------------------------------------------------------------
-  // Custom Absolute-Centered Layout Manager
+  // Custom Header Bar Layout Manager
   // ---------------------------------------------------------------------------
   private class HeaderBarLayout implements java.awt.LayoutManager {
     @Override
@@ -868,21 +1019,19 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         rightPanel.setBounds(rx, ry, rightW, rd.height);
       }
 
-      // 3. Center circuit switcher across total bar width
+      // 3. Center circuit switcher when toolbar is not at North; otherwise left-align toolbar
       if (centerPanel != null) {
         Dimension cd = centerPanel.getPreferredSize();
-        int cx = (totalW - cd.width) / 2;
+        int minLeft = insets.left + leftW + AppPreferences.getScaled(6);
+        int maxRight = totalW - insets.right - rightW - 8;
+        int availW = Math.max(0, maxRight - minLeft);
+        int cw = Math.min(cd.width, availW);
         int cy = insets.top + (availH - cd.height) / 2;
-
-        // Prevent overlap if window gets too narrow
-        int minLeft = insets.left + leftW + 8;
-        int maxRight = totalW - insets.right - rightW - cd.width - 8;
-        if (cx < minLeft) {
-          cx = minLeft;
-        } else if (cx > maxRight) {
-          cx = maxRight;
+        int cx = minLeft;
+        if (circuitPickerButton != null && circuitPickerButton.getParent() == centerPanel) {
+          cx = Math.max(minLeft, Math.min((totalW - cw) / 2, maxRight - cw));
         }
-        centerPanel.setBounds(cx, cy, cd.width, cd.height);
+        centerPanel.setBounds(cx, cy, cw, cd.height);
       }
     }
   }
