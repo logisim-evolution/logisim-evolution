@@ -90,9 +90,13 @@ public class RealTimeClock extends InstanceFactory {
 
   /**
    * Keeps the clock's output current by re-running it in its own circuit state every {@link
-   * #UPDATE_INTERVAL_MS}. A running {@link Timer} is reachable from Swing's timer queue, so the
-   * state only holds weak references to the circuit state and component, and the timer stops once
-   * either is gone or this state is no longer the clock's data (after a reset or a removal).
+   * #UPDATE_INTERVAL_MS}.
+   *
+   * <p>A running {@link Timer} is reachable from Swing's timer queue, so the state only holds weak
+   * references to the circuit state and component. The timer stops for good once either is gone or
+   * this state is no longer the clock's data (after a reset, a removal or a replacement). It pauses
+   * while its circuit state is not the one being simulated, such as the copy used for a test
+   * vector, and the next propagation of the clock in that state resumes it.
    */
   static final class TimeState implements InstanceData, ActionListener {
 
@@ -107,7 +111,6 @@ public class RealTimeClock extends InstanceFactory {
         timer = null;
       } else {
         timer = new Timer(UPDATE_INTERVAL_MS, this);
-        timer.setCoalesce(true);
         timer.start();
       }
     }
@@ -128,6 +131,10 @@ public class RealTimeClock extends InstanceFactory {
       if (timer != null) timer.stop();
     }
 
+    void resume() {
+      if (timer != null && !timer.isRunning()) timer.start();
+    }
+
     /**
      * A copied circuit state must not share this timer, which updates the original state. The copy
      * starts its own timer the first time it propagates the clock.
@@ -145,17 +152,24 @@ public class RealTimeClock extends InstanceFactory {
         stop();
         return;
       }
+      // A circuit state stays reachable as long as its circuit, so a copy that is no longer used
+      // would keep this timer running. Pause instead; marking the clock dirty below makes the next
+      // propagation of this state run the clock, which resumes the timer.
+      if (!isSimulated(state)) stop();
       // Only this clock's output changes, so run it again in its own circuit state. Do not fire a
       // component invalidation here: every listener of the circuit reacts to it, and the canvas
       // recomputes the bounds of all components and repaints the whole circuit, bypassing its
       // repaint throttling, on every tick.
       state.markComponentAsDirty(comp);
+      // Checked again after marking, in case the state became the simulated one meanwhile.
+      if (isSimulated(state)) state.getProject().getSimulator().nudge();
+    }
+
+    private static boolean isSimulated(CircuitState state) {
       final var proj = state.getProject();
       final var simulator = proj == null ? null : proj.getSimulator();
       final var current = simulator == null ? null : simulator.getCircuitState();
-      if (current != null && current.getPropagator() == state.getPropagator()) {
-        simulator.nudge();
-      }
+      return current != null && current.getPropagator() == state.getPropagator();
     }
   }
 
@@ -262,6 +276,8 @@ public class RealTimeClock extends InstanceFactory {
         || (circuitState != null && !timeState.belongsTo(circuitState, component))) {
       if (timeState != null) timeState.stop();
       state.setData(new TimeState(circuitState, component));
+    } else {
+      timeState.resume();
     }
 
     var timeType = state.getAttributeValue(TIME_TYPE);

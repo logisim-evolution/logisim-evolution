@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cburch.logisim.circuit.Circuit;
@@ -47,6 +48,9 @@ class RealTimeClockTest {
     circuit.setProject(project);
     project.setCurrentCircuit(circuit);
     state = project.getCircuitState();
+    // The timers really run. Keep their nudges from making the simulator thread propagate the
+    // state while a test changes it.
+    project.getSimulator().setAutoPropagation(false);
   }
 
   @AfterEach
@@ -155,10 +159,25 @@ class RealTimeClockTest {
     assertFalse(copied.isRunning());
 
     final var own = timeStateAfterPropagation(copy, clock);
+    assertNotSame(copied, own);
     assertTrue(own.belongsTo(copy, clock));
-    assertTrue(own.isRunning());
     assertTrue(original.isRunning());
     assertTrue(original.belongsTo(state, clock));
+  }
+
+  @Test
+  void timerPausesWhileItsStateIsNotSimulatedAndPropagationResumesIt() {
+    final var clock = addClock(100);
+    timeStateAfterPropagation(state, clock);
+    final var copy = state.cloneAsNewRootState();
+    final var timeState = timeStateAfterPropagation(copy, clock);
+
+    timeState.actionPerformed(null);
+    assertFalse(timeState.isRunning());
+
+    project.getSimulator().setCircuitState(copy);
+    assertSame(timeState, timeStateAfterPropagation(copy, clock));
+    assertTrue(timeState.isRunning());
   }
 
   private Component addClock(int x) {
