@@ -21,12 +21,23 @@
             <td><strong>Library:</strong></td>
             <td><a href="index.html">BFH mega functions</a></td>
           </tr>
+          <tr>
+            <td><strong>Introduced:</strong></td>
+            <td>2.13.12</td>
+          </tr>
+          <tr>
+            <td valign="top"><strong>Appearance:</strong></td>
+            <td valign="top">
+              <img class="appearancelibs" src="../../../../img-libs/bcd2sevenseg.png"
+                  alt="BCD to seven segment appearance" width="64" height="64">
+            </td>
+          </tr>
         </tbody>
       </table>
 
       <h2>Behavior</h2>
       <p>
-        Decodes a single BCD digit into the seven segment signals <var>a</var> to <var>g</var>
+        Decodes a single BCD digit into the seven segment signals <var>A</var> to <var>G</var>
         that show that digit on a <a href="../io/7seg.html">7-Segment Display</a>. An output is 1
         when its segment is lit.
       </p>
@@ -41,10 +52,10 @@
         <dt>South edge, labeled <var>BCD</var> (input, 4 bits)</dt>
         <dd>The BCD digit to decode.</dd>
         <dt>Top of the inner display outline (outputs, 1 bit each)</dt>
-        <dd>From left to right: segments <var>g</var>, <var>f</var>, <var>a</var> and
-          <var>b</var>.</dd>
+        <dd>From left to right: segments <var>G</var>, <var>F</var>, <var>A</var> and
+          <var>B</var>.</dd>
         <dt>Bottom of the inner display outline (outputs, 1 bit each)</dt>
-        <dd>From left to right: segments <var>e</var>, <var>d</var> and <var>c</var>.</dd>
+        <dd>From left to right: segments <var>E</var>, <var>D</var> and <var>C</var>.</dd>
       </dl>
 
       <h2>Attributes</h2>

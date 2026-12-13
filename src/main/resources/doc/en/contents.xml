@@ -217,6 +217,10 @@
 			<tocitem target="io_videorgb" text="Video RGB" image="icon_videorgb" />
 -->	
 		</tocitem>
+		<tocitem target="bfh" text="BFH mega functions">
+			<tocitem target="bfh_bin2bcd" text="Binary to BCD" image="icon_binbcd" />
+			<tocitem target="bfh_bcd2sevenseg" text="BCD to seven segment" image="icon_bcdtoseven" />
+		</tocitem>
 		<tocitem target="ioex" text="Input/Output-Extra">
 			<tocitem target="ioex_switch" text="Switch" image="icon_switch" />
 			<tocitem target="ioex_buzzer" text="Buzzer" image="icon_buzzer" />
@@ -228,10 +232,6 @@
 			<tocitem target="ioex_ne555" text="NE555" image="icon_ne555" />
 		</tocitem>
 		<tocitem target="ttl" text="TTL library" image="icon_ttl" />
-		<tocitem target="bfh" text="BFH mega functions">
-			<tocitem target="bfh_bin2bcd" text="Binary to BCD" image="icon_binbcd" />
-			<tocitem target="bfh_bcd2sevenseg" text="BCD to seven segment" image="icon_bcdtoseven" />
-		</tocitem>
 <!-- not documented
 		<tocitem target="tcl" text="TCL library">
 			<tocitem target="tcl_reds_console" text="REDS console" image="icon_reds_console" />
