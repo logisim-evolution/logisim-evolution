@@ -4,6 +4,8 @@
 
 * @dev (????-??-??)
   * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
+  * Fixed generated FPGA HDL treating active-low latches and level-sensitive registers as active-high
+    when driven by a non-gated clock [#3279] (@mvanhorn).
   * Add (v)hdl support for the floating point Multiplier component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Round component (@zOnlyKroks)
