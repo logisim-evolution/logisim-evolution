@@ -203,6 +203,9 @@
 	<mapID target="ioex_twopinled"       url="en/html/libs/ioextra/twopinled.html" />
 	<mapID target="ioex_ne555"           url="en/html/libs/ioextra/ne555.html" />
 	<mapID target="ttl"                 url="en/html/libs/ttl/index.html" />
+	<mapID target="bfh"                 url="en/html/libs/bfh/index.html" />
+	<mapID target="bfh_bin2bcd"         url="en/html/libs/bfh/bin2bcd.html" />
+	<mapID target="bfh_bcd2sevenseg"    url="en/html/libs/bfh/bcd2sevenseg.html" />
 	<mapID target="tcl"                 url="pt/html/libs/tcl/index.html" />
     <mapID target="tcl_reds_console"    url="pt/html/libs/tcl/reds_console.html" />
     <mapID target="tcl_generic"         url="pt/html/libs/tcl/generic.html" />
