@@ -283,7 +283,7 @@ public final class GraphicsUtil {
   }
 
   private static TextLayout textLayout(Graphics g, String text) {
-    final var lines = text.split("\\n", -1);
+    final var lines = text.split("\n", -1);
     final var widths = new int[lines.length];
     var width = 0;
     for (var i = 0; i < lines.length; i++) {
