@@ -196,8 +196,26 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
     // set up the central area
     mainPanelSuper = new JPanel(new BorderLayout());
     layoutCanvasPane.setZoomModel(layoutZoomModel);
+    final var minimap = new MinimapOverlay(layoutCanvas, layoutCanvasPane, layoutZoomModel);
+    final var layoutLayeredPane = new javax.swing.JLayeredPane() {
+      @Override
+      public void doLayout() {
+        final int w = getWidth();
+        final int h = getHeight();
+        layoutCanvasPane.setBounds(0, 0, w, h);
+        final var ms = minimap.getPreferredSize();
+        final int margin = 22;
+        minimap.setBounds(
+            Math.max(0, w - ms.width - margin),
+            Math.max(0, h - ms.height - margin),
+            ms.width,
+            ms.height);
+      }
+    };
+    layoutLayeredPane.add(layoutCanvasPane, javax.swing.JLayeredPane.DEFAULT_LAYER);
+    layoutLayeredPane.add(minimap, javax.swing.JLayeredPane.PALETTE_LAYER);
     mainPanel = new CardPanel();
-    mainPanel.addView(EDIT_LAYOUT, layoutCanvasPane);
+    mainPanel.addView(EDIT_LAYOUT, layoutLayeredPane);
     mainPanel.setView(EDIT_LAYOUT);
     mainPanelSuper.add(mainPanel, BorderLayout.CENTER);
 
