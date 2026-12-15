@@ -74,6 +74,7 @@ val APP_VERSION = "appVersion"
 val APP_VERSION_SHORT = "appVersionShort"
 val APP_URL = "appUrl"
 val BUILD_DIR = "buildDir"
+val INSTALLER_PARAMS = "installerParameters"
 val JDEPS = "jdeps"
 val JDEPS_FILE = "jdepsFile"
 val JPACKAGE = "jpackage"
@@ -170,9 +171,19 @@ extra.apply {
   // Copyrights note.
   val copyrights = "Copyright ©2001–${SimpleDateFormat("yyyy").format(Date())} ${project.name} developers"
 
-  // Platform-agnostic jpackage parameters shared across all the builds.
-  var params = listOf(
+  // Also used when building an installer from an existing app image.
+  var installerParams = listOf(
       jpackage,
+      "--copyright", copyrights,
+      "--description", "Digital logic design tool and simulator",
+      "--vendor", "${project.name} developers",
+  )
+  if (logger.isDebugEnabled()) {
+    installerParams += listOf("--verbose")
+  }
+  set(INSTALLER_PARAMS, installerParams)
+
+  val params = installerParams + listOf(
       // NOTE: we cannot use --app-version as part of platform agnostic set as i.e. both macOS and
       // Windows packages do not allow use of any suffixes like "-dev" etc, so --app-version is set
       // in these builders separately.
@@ -180,13 +191,7 @@ extra.apply {
       "--main-class", "com.cburch.logisim.Main",
       "--main-jar", shadowJarFilename,
       "--java-options", "--enable-native-access=ALL-UNNAMED",
-      "--copyright", copyrights,
-      "--description", "Digital logic design tool and simulator",
-      "--vendor", "${project.name} developers",
   )
-  if (logger.isDebugEnabled()) {
-    params += listOf("--verbose")
-  }
   set(SHARED_PARAMS, params)
 
   // Linux (DEB/RPM) specific settings for jpackage.
@@ -635,20 +640,19 @@ tasks.register("createRpm") {
 tasks.register("createMsi") {
   group = "build"
   description = "Makes the Windows installation package."
-  dependsOn("createPackageInput", "createNeededJavaModules")
+  dependsOn("createExe")
 
   val supportDir = ext.get(SUPPORT_DIR) as String
   val osArch = ext.get(OS_ARCH) as String
   val projectName = project.name
-  val sharedParams = (ext.get(SHARED_PARAMS) as List<Any?>).filterIsInstance<String>()
-  val jdepsFile = ext.get(JDEPS_FILE) as String
+  val installerParams = (ext.get(INSTALLER_PARAMS) as List<Any?>).filterIsInstance<String>()
+  val appImage = tasks.getByName("createExe").outputs.files.singleFile
   val outputFile = "${ext.get(TARGET_FILE_PATH_BASE_SHORT) as String}-${osArch}.msi"
   val targetDir = ext.get(TARGET_DIR) as String
   val version = ext.get(APP_VERSION_SHORT) as String
 
-  inputs.dir(ext.get(PACKAGE_INPUT_DIR) as String)
+  inputs.dir(appImage)
   inputs.dir("${supportDir}/windows")
-  inputs.file(jdepsFile)
   outputs.file(outputFile);
 
   doFirst {
@@ -658,7 +662,9 @@ tasks.register("createMsi") {
   }
 
   doLast {
-    val params = sharedParams + func.getNeededModules(jdepsFile) + listOf(
+    // Install the same UTF-8 launcher as the portable build.
+    val params = installerParams + listOf(
+        "--app-image", appImage.absolutePath,
         "--name", projectName,
         "--dest", targetDir,
         "--file-associations", "${supportDir}/windows/file.jpackage",
@@ -715,6 +721,14 @@ tasks.register("createExe") {
   }
 
   doLast {
+    // Outside a developer shell the Windows SDK tools may not be on PATH.
+    val mt = OperatingSystem.current().findInPath("mt.exe")
+        ?: File(System.getenv("ProgramFiles(x86)"), "Windows Kits/10/bin").listFiles()
+            ?.sortedByDescending { it.name }
+            ?.map { it.resolve("x64/mt.exe") }
+            ?.firstOrNull { it.isFile }
+        ?: throw GradleException("Install the Windows SDK or add its mt.exe to PATH.")
+
     func.deleteDirectoryContents(dest)
     val params = sharedParams + func.getNeededModules(jdepsFile) + listOf(
         "--name", projectName,
@@ -727,7 +741,55 @@ tasks.register("createExe") {
         "--app-version", version,
     )
     func.runCommand(params, "Error while creating the Windows executable.")
-    func.verifyFileExists("${dest}/${projectName}/${projectName}.exe")
+
+    // The JDK 21 launcher converts arguments to the process code page before main().
+    // Merge into jpackage's manifest to retain its DPI and compatibility settings.
+    val launcher = File(dest, "$projectName/$projectName.exe")
+    if (!launcher.setWritable(true)) {
+      throw GradleException("Cannot update the manifest in $launcher.")
+    }
+    val manifestParams = listOf(
+        mt.absolutePath, "-nologo",
+        "-inputresource:$launcher;#1",
+        "-manifest", "$supportDir/windows/utf8.manifest",
+        "-outputresource:$launcher;#1",
+    )
+    func.runCommand(manifestParams, "Could not enable UTF-8 in the Windows launcher.")
+    launcher.setReadOnly()
+  }
+}
+
+// This regression happens before Main.main(), so test the packaged executable itself.
+tasks.register("checkWindowsLauncher") {
+  group = "verification"
+  description = "Checks that the Windows launcher preserves Unicode file and directory names."
+  dependsOn("createExe")
+
+  val launcher = tasks.getByName("createExe").outputs.files.singleFile.resolve("${project.name}.exe")
+  val circuit = layout.projectDirectory.file("src/test/resources/fpga/splitter-same-source.circ").asFile
+  inputs.file(launcher)
+  inputs.file(circuit)
+
+  doLast {
+    fun stats(path: String): String {
+      val copy = circuit.copyTo(temporaryDir.resolve(path), overwrite = true)
+      return func.runCommand(
+          listOf(launcher.absolutePath, "--tty", "stats", copy.absolutePath),
+          "Could not open $path with the Windows launcher.")
+    }
+
+    val expected = stats("Rutti/test.circ")
+    check(expected.isNotBlank()) { "No circuit statistics from the Windows launcher." }
+    val paths = listOf(
+        "Rutti/Rütti.circ",
+        "Rütti/test.circ",
+        "בדיקה/test.circ",
+        "Rutti/בדיקה.circ",
+        "测试 folder/🚀.circ",
+    )
+    for (path in paths) {
+      check(stats(path) == expected) { "Unexpected circuit statistics for $path." }
+    }
   }
 }
 

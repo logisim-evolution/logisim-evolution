@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed opening circuit files whose names or parent folders contain characters outside the
+    Windows system code page in the installed and portable Windows builds [#3281] (@KunyQi).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
     longer makes the canvas measure the whole circuit and repaint it unthrottled every 10 ms, and it
     stops after a reset or when the clock is removed. Labels are also split into lines without

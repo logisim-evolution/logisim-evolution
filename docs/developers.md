@@ -111,6 +111,12 @@ Packages can be built by running the `createAll` task:
 > installer. See Java's [jpackage documentation](https://docs.oracle.com/en/java/javase/21/jpackage/packaging-overview.html)
 > for more details of tool requirements.
 
+On Windows, packaging the launcher requires the Windows SDK's `mt.exe` to enable UTF-8
+for file paths. Gradle looks on `PATH` and then in the default Windows Kits 10 installation.
+Run `gradlew.bat checkWindowsLauncher` to test the packaged executable with Unicode paths.
+This setting applies to the MSI and portable ZIP on Windows 10 version 1903 and later.
+Running the JAR with `java -jar` uses the system Java launcher instead.
+
 To see all available tasks run: `./gradlew tasks --all`
 
 ## Testing development code ##
