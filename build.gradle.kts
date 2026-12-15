@@ -13,6 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
+import java.time.Duration
 import java.util.Date
 import org.gradle.jvm.application.tasks.CreateStartScripts
 
@@ -764,31 +765,42 @@ tasks.register("checkWindowsLauncher") {
   group = "verification"
   description = "Checks that the Windows launcher preserves Unicode file and directory names."
   dependsOn("createExe")
+  timeout.set(Duration.ofMinutes(2))
 
+  val providerFactory = providers
   val launcher = tasks.getByName("createExe").outputs.files.singleFile.resolve("${project.name}.exe")
   val circuit = layout.projectDirectory.file("src/test/resources/fpga/splitter-same-source.circ").asFile
   inputs.file(launcher)
   inputs.file(circuit)
 
   doLast {
-    fun stats(path: String): String {
+    fun stats(path: String): ByteArray {
       val copy = circuit.copyTo(temporaryDir.resolve(path), overwrite = true)
-      return func.runCommand(
-          listOf(launcher.absolutePath, "--tty", "stats", copy.absolutePath),
-          "Could not open $path with the Windows launcher.")
+      // Drain diagnostics separately so a full stderr pipe cannot block the launcher.
+      val run = providerFactory.exec {
+        commandLine(launcher.absolutePath, "--tty", "stats", copy.absolutePath)
+        isIgnoreExitValue = true
+      }
+      val exitCode = run.result.get().exitValue
+      check(exitCode == 0) {
+        "Could not open $path (exit $exitCode). ${run.standardError.asText.get().trim()}"
+      }
+      return run.standardOutput.asBytes.get()
     }
 
     val expected = stats("Rutti/test.circ")
-    check(expected.isNotBlank()) { "No circuit statistics from the Windows launcher." }
+    check(expected.isNotEmpty()) { "No circuit statistics from the Windows launcher." }
     val paths = listOf(
         "Rutti/Rütti.circ",
         "Rütti/test.circ",
         "בדיקה/test.circ",
         "Rutti/בדיקה.circ",
+        "composed/café.circ",
+        "decomposed/cafe\u0301.circ",
         "测试 folder/🚀.circ",
     )
     for (path in paths) {
-      check(stats(path) == expected) { "Unexpected circuit statistics for $path." }
+      check(stats(path).contentEquals(expected)) { "Unexpected circuit statistics for $path." }
     }
   }
 }
