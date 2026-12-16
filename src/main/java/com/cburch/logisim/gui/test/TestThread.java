@@ -16,8 +16,11 @@ import com.cburch.logisim.circuit.CircuitState;
 import com.cburch.logisim.circuit.TestVectorEvaluator;
 import com.cburch.logisim.data.TestException;
 import com.cburch.logisim.data.TestVector;
+import com.cburch.logisim.gui.generic.OptionPane;
 import com.cburch.logisim.proj.Project;
+import com.cburch.logisim.std.wiring.Pin;
 import com.cburch.logisim.util.UniquelyNamedThread;
+import javax.swing.SwingUtilities;
 
 public class TestThread extends UniquelyNamedThread {
 
@@ -72,7 +75,15 @@ public class TestThread extends UniquelyNamedThread {
     return tester.doTestVector();
   }
 
+  private boolean hasOnlyInputs() {
+    for (final var pin : evaluator.getPins()) {
+      if (!(pin.getFactory() instanceof Pin) || !Pin.FACTORY.isInputPin(pin)) return false;
+    }
+    return true;
+  }
+
   public int doTestVector() {
+    if (hasOnlyInputs()) System.err.println(S.get("testOnlyInputsWarning"));
     System.out.println(S.get("testRunning", Integer.toString(vector.data.size())));
     final var passFail = evaluator.evaluate((row, report) -> {
       System.out.print((row + 1) + " \r");
@@ -101,6 +112,13 @@ public class TestThread extends UniquelyNamedThread {
   @Override
   public void run() {
     try {
+      if (hasOnlyInputs()) {
+        SwingUtilities.invokeLater(() -> OptionPane.showMessageDialog(
+            project.getTestFrame(),
+            S.get("testOnlyInputsWarning"),
+            S.get("testOnlyInputsTitle"),
+            OptionPane.WARNING_MESSAGE));
+      }
       executeSequentialTests();
     } finally {
       model.stop();

@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Warn when all test vector columns map to input pins [#3283] (@0bkoi).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
     longer makes the canvas measure the whole circuit and repaint it unthrottled every 10 ms, and it
     stops after a reset or when the clock is removed. Labels are also split into lines without
