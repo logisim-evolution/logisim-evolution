@@ -9,6 +9,8 @@
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
   * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
     as a change, which cleared the VGA display [#3249] (@AbiXnash).
+  * Fixed the Real-Time Clock repainting the whole circuit 100 times per second and leaking
+    its timer on every simulation reset, causing high memory usage [#3169].
 
 * v5.1.0 (2026-11-26)
   * Fixed multi-bit buses turning black with dark themes when selecting simulation color presets,

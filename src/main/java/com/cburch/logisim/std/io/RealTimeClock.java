@@ -19,6 +19,8 @@ import java.time.ZonedDateTime;
 
 import javax.swing.Timer;
 
+import com.cburch.logisim.circuit.CircuitState;
+import com.cburch.logisim.circuit.ComponentDataGuiProvider;
 import com.cburch.logisim.circuit.Simulator;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeOption;
@@ -34,6 +36,7 @@ import com.cburch.logisim.instance.InstanceData;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.instance.InstanceState;
+import com.cburch.logisim.instance.InstanceStateImpl;
 import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
@@ -84,31 +87,55 @@ public class RealTimeClock extends InstanceFactory {
     setIconName("realtimeclock.gif");
   }
 
-  private static class TimeState implements InstanceData, Cloneable, ActionListener {
+  private static class TimeState
+      implements InstanceData, Cloneable, ActionListener, ComponentDataGuiProvider {
 
-    private final Timer timer;
-    private InstanceComponent component;
-    private Simulator simulator;
+    private Timer timer;
+    private final InstanceComponent component;
+    private final Simulator simulator;
+    private CircuitState circuitState;
 
-    public TimeState(InstanceState state) {
-      component = state.getInstance().getComponent();;
+    public TimeState(InstanceState state, CircuitState circuitState) {
+      component = state.getInstance().getComponent();
       simulator = state.getProject().getSimulator();
+      this.circuitState = circuitState;
       timer = new Timer(10, this);
       timer.start();
+    }
+
+    boolean belongsTo(CircuitState state) {
+      return timer != null && circuitState == state;
     }
 
     @Override
     public Object clone() {
       try {
-        return super.clone();
+        // The timer belongs to the original state. A clone gets its own timer
+        // the first time it is propagated in its new circuit state.
+        final var ret = (TimeState) super.clone();
+        ret.timer = null;
+        ret.circuitState = null;
+        return ret;
       } catch (CloneNotSupportedException e) {
         return null;
       }
     }
 
     @Override
+    public void destroy() {
+      if (timer != null) timer.stop();
+    }
+
+    @Override
     public void actionPerformed(ActionEvent e) {
-      component.fireInvalidated();
+      if (circuitState != null) {
+        // Only re-propagate this component in its own circuit state. Firing
+        // an invalidation event here would repaint the whole canvas and notify
+        // every listener of the circuit 100 times per second.
+        circuitState.markComponentAsDirty(component);
+      } else {
+        component.fireInvalidated();
+      }
       if (simulator != null) simulator.nudge();
     }
   }
@@ -208,10 +235,11 @@ public class RealTimeClock extends InstanceFactory {
 
   @Override
   public void propagate(InstanceState state) {
-    TimeState timeState = (TimeState) state.getData();
-    if (timeState == null) {
-      timeState = new TimeState(state);
-      state.setData(timeState);
+    final var circuitState =
+        (state instanceof InstanceStateImpl impl) ? impl.getCircuitState() : null;
+    final var timeState = (TimeState) state.getData();
+    if (timeState == null || (circuitState != null && !timeState.belongsTo(circuitState))) {
+      state.setData(new TimeState(state, circuitState));
     }
 
     var timeType = state.getAttributeValue(TIME_TYPE);
