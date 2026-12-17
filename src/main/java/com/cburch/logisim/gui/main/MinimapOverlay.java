@@ -9,6 +9,8 @@
 
 package com.cburch.logisim.gui.main;
 
+import static com.cburch.logisim.gui.main.Strings.S;
+
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.comp.Component;
@@ -61,36 +63,48 @@ public class MinimapOverlay extends JPanel {
   private static final BasicStroke WIRE_STROKE = new BasicStroke(1.0f);
 
   private enum ZoomMode {
-    AUTO("Auto"),
-    FOLLOW("Follow"),
-    FREE("Free");
+    AUTO("minimapModeAuto"),
+    FOLLOW("minimapModeFollow"),
+    FREE("minimapModeFree");
 
-    final String label;
+    final String key;
 
-    ZoomMode(String label) {
-      this.label = label;
+    ZoomMode(String key) {
+      this.key = key;
+    }
+
+    String getLabel() {
+      return S.get(key);
     }
   }
 
   private enum WireMode {
-    SHOW("Show"),
-    HIDE("Hide");
+    SHOW("minimapWiresShow"),
+    HIDE("minimapWiresHide");
 
-    final String label;
+    final String key;
 
-    WireMode(String label) {
-      this.label = label;
+    WireMode(String key) {
+      this.key = key;
+    }
+
+    String getLabel() {
+      return S.get(key);
     }
   }
 
   private enum ComponentStyle {
-    ORIGINAL("Original"),
-    BOX("Box");
+    ORIGINAL("minimapComponentsOriginal"),
+    BOX("minimapComponentsBox");
 
-    final String label;
+    final String key;
 
-    ComponentStyle(String label) {
-      this.label = label;
+    ComponentStyle(String key) {
+      this.key = key;
+    }
+
+    String getLabel() {
+      return S.get(key);
     }
   }
 
@@ -452,8 +466,8 @@ public class MinimapOverlay extends JPanel {
     // Zoom mode label + pill on right (Auto / Follow / Free)
     g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
     final var modeFm = g2.getFontMetrics();
-    final String prefix = "Minimap: ";
-    final String modeLabel = zoomMode.label;
+    final String prefix = S.get("minimapPrefix");
+    final String modeLabel = zoomMode.getLabel();
     final int candidateModeW = modeFm.stringWidth(modeLabel) + 12;
     modePillX = w - candidateModeW - 8;
     final int prefixX = modePillX - modeFm.stringWidth(prefix) - 2;
@@ -472,8 +486,8 @@ public class MinimapOverlay extends JPanel {
     }
 
     // Wire mode label + pill to the left of Minimap mode (Auto / Show / Hide)
-    final String wirePrefix = "Wires: ";
-    final String wireLabel = wireMode.label;
+    final String wirePrefix = S.get("minimapWiresPrefix");
+    final String wireLabel = wireMode.getLabel();
     final int candidateWireW = modeFm.stringWidth(wireLabel) + 12;
     wirePillX = prefixX - candidateWireW - 8;
     final int wirePrefixX = wirePillX - modeFm.stringWidth(wirePrefix) - 2;
@@ -492,8 +506,8 @@ public class MinimapOverlay extends JPanel {
     }
 
     // Component style label + pill to the left of Wires (Original / Box)
-    final String compPrefix = "Components: ";
-    final String compLabel = componentStyle.label;
+    final String compPrefix = S.get("minimapComponentsPrefix");
+    final String compLabel = componentStyle.getLabel();
     final int candidateCompW = modeFm.stringWidth(compLabel) + 12;
     compPillX = wirePrefixX - candidateCompW - 8;
     final int compPrefixX = compPillX - modeFm.stringWidth(compPrefix) - 2;
@@ -715,7 +729,9 @@ public class MinimapOverlay extends JPanel {
     if (isResizing) {
       final boolean isDefault = (w == PRESET_WIDTHS[DEFAULT_SIZE_INDEX]
           && h == PRESET_HEIGHTS[DEFAULT_SIZE_INDEX]);
-      final String dimText = isDefault ? (w + " \u00d7 " + h + " (Default)") : (w + " \u00d7 " + h);
+      final String dimText = isDefault
+          ? (w + " \u00d7 " + h + S.get("minimapDefaultSizeSuffix"))
+          : (w + " \u00d7 " + h);
       g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
       final var fm = g2.getFontMetrics();
       final int pillW = fm.stringWidth(dimText) + 12;
@@ -783,21 +799,21 @@ public class MinimapOverlay extends JPanel {
     final int y = e.getY();
     if (y >= 3 && y <= 19 && x >= compPillX && x <= compPillX + compPillW) {
       return switch (componentStyle) {
-        case ORIGINAL -> "Components: Original (draw actual component shapes and colors)";
-        case BOX -> "Components: Box (draw simplified accent-colored blocks)";
+        case ORIGINAL -> S.get("minimapComponentsOriginalTip");
+        case BOX -> S.get("minimapComponentsBoxTip");
       };
     }
     if (y >= 3 && y <= 19 && x >= wirePillX && x <= wirePillX + wirePillW) {
       return switch (wireMode) {
-        case SHOW -> "Wires: Show (draw wires on minimap)";
-        case HIDE -> "Wires: Hide (hide wires on minimap)";
+        case SHOW -> S.get("minimapWiresShowTip");
+        case HIDE -> S.get("minimapWiresHideTip");
       };
     }
     if (y >= 3 && y <= 19 && x >= modePillX && x <= modePillX + modePillW) {
       return switch (zoomMode) {
-        case AUTO -> "Minimap: Auto (overview when zoomed out, follows viewport when zoomed in)";
-        case FOLLOW -> "Minimap: Follow (keeps viewport box centered and zooms minimap)";
-        case FREE -> "Minimap: Free (keeps full circuit fixed and moves viewport box freely)";
+        case AUTO -> S.get("minimapModeAutoTip");
+        case FOLLOW -> S.get("minimapModeFollowTip");
+        case FREE -> S.get("minimapModeFreeTip");
       };
     }
     return null;
