@@ -9,7 +9,7 @@
 
 package com.cburch.logisim.gui.main;
 
-import static com.cburch.logisim.gui.main.Strings.S;
+import static com.cburch.logisim.gui.Strings.S;
 
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.Wire;
