@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
+    because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
     longer makes the canvas measure the whole circuit and repaint it unthrottled every 10 ms, and it
     stops after a reset or when the clock is removed. Labels are also split into lines without
