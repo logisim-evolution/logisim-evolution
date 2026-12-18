@@ -77,7 +77,7 @@ Image gallery: the three thumbnails above link to a larger set of screenshots in
 
 ## Requirements ##
 
-`Logisim-evolution` is a Java application; therefore, it can run on any operating system supporting the Java runtime enviroment.
+`Logisim-evolution` is a Java application; therefore, it can run on any operating system supporting the Java runtime environment.
 It requires [Java 21 (or newer)](https://adoptium.net/temurin/releases/).
 
 Accessibility notes:
@@ -163,7 +163,7 @@ icon with the right mouse button or holding down <kbd>CTRL</kbd> while clicking 
 left mouse button. This will open a panel asking you to verify that you wish to launch the application.
 On more recent versions of macOS, the panel will only give you a choice of moving the app to the trash or Cancel.
 On those systems, click Cancel, open `System Preferences`, and select `Security & Privacy`.
-There you may need to click the lock to make changes and authenticate with an administrative acccount.
+There you may need to click the lock to make changes and authenticate with an administrative account.
 It should show an option to open the app.
 See [Safely open apps on your Mac](https://support.apple.com/en-us/HT202491) for more information.
 

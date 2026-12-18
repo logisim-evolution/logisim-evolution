@@ -5,11 +5,15 @@
 * @dev (????-??-??)
   * Fixed opening circuit files whose names or parent folders contain characters outside the
     Windows system code page in the installed and portable Windows builds [#3281] (@KunyQi).
+  * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
+    because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
     longer makes the canvas measure the whole circuit and repaint it unthrottled every 10 ms, and it
     stops after a reset or when the clock is removed. Labels are also split into lines without
     compiling a regular expression on every repaint [#3169] (@KunyQi).
   * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
+  * Fixed generated FPGA HDL treating active-low latches and level-sensitive registers as active-high
+    when driven by a non-gated clock [#3279] (@mvanhorn).
   * Add (v)hdl support for the floating point Multiplier component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Round component (@zOnlyKroks)
@@ -31,6 +35,7 @@
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
   * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
     as a change, which cleared the VGA display [#3249] (@AbiXnash).
+  * Fixed component icons that don't follow `component icon color` setting [#3270] (@juli-99).
 
 * v5.1.0 (2026-11-26)
   * Fixed multi-bit buses turning black with dark themes when selecting simulation color presets,
