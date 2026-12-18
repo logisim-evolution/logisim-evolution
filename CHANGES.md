@@ -3,6 +3,10 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
+    name (for example a Solarized Darklaf theme): theme colors are now stored under a
+    compact preference key that stays within the Java Preferences key length limit
+    [#3297] (@wangentong50-cmyk).
   * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
     because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no

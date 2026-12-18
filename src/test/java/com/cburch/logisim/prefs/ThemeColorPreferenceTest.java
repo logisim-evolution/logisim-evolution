@@ -11,6 +11,7 @@ package com.cburch.logisim.prefs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.prefs.Preferences;
 import java.util.stream.Stream;
@@ -26,6 +27,9 @@ class ThemeColorPreferenceTest {
   // Keep preference keys within Preferences.MAX_KEY_LENGTH even for the longest nanoTime value.
   private final String lightTheme = "Light-" + System.nanoTime();
   private final String darkTheme = "Dark-" + System.nanoTime();
+  // Longer than Preferences.MAX_KEY_LENGTH allows once prefix, ".defaults." and a long
+  // color identifier are added; regression test for the startup crash in #3297.
+  private final String longTheme = "SolarizedLightThemeDarklafLookAndFeel-" + System.nanoTime();
 
   @AfterEach
   void restorePreferences() throws Exception {
@@ -33,6 +37,7 @@ class ThemeColorPreferenceTest {
     AppPreferences.applyThemeColors();
     removeThemePreferences(lightTheme);
     removeThemePreferences(darkTheme);
+    removeThemePreferences(longTheme.substring(0, 12));
     preferences.flush();
   }
 
@@ -82,6 +87,25 @@ class ThemeColorPreferenceTest {
     AppPreferences.LookAndFeel.set(lightTheme);
 
     assertNotNull(preferences.get(defaultKey(lightTheme), null));
+  }
+
+  @Test
+  void longThemeNameDoesNotExceedPreferenceKeyLimit() throws Exception {
+    final var customColor = 0x00112233;
+
+    // Switching to the long-named theme reloads every theme color; this used to throw
+    // IllegalArgumentException ("Key too long") from Preferences.putInt.
+    AppPreferences.LookAndFeel.set(longTheme);
+    assertEquals(AppPreferences.DARK_GRID_BG_COLOR, AppPreferences.GRID_BG_COLOR.get());
+    AppPreferences.GRID_BG_COLOR.set(customColor);
+
+    AppPreferences.LookAndFeel.set(lightTheme);
+    AppPreferences.LookAndFeel.set(longTheme);
+    assertEquals(customColor, AppPreferences.GRID_BG_COLOR.get());
+
+    for (final var key : preferences.keys()) {
+      assertTrue(key.length() <= Preferences.MAX_KEY_LENGTH, key);
+    }
   }
 
   @ParameterizedTest
