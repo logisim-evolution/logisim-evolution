@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed opening circuit files whose names or parent folders contain characters outside the
+    Windows system code page in the installed and portable Windows builds [#3281] (@KunyQi).
   * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
     because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
