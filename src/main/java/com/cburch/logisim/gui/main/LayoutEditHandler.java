@@ -174,12 +174,9 @@ public class LayoutEditHandler extends EditHandler
       return;
     }
 
-    if (!Clipboard.isEmpty()) {
-      final var action = SelectionActions.pasteMaybe(proj, sel);
-      if (action != null) {
-        proj.doAction(action);
-        return;
-      }
+    final var action = SelectionActions.pasteMaybe(proj, sel);
+    if (action != null) {
+      proj.doAction(action);
     }
   }
 

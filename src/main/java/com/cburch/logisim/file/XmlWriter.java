@@ -39,9 +39,11 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.StringWriter;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -222,6 +224,62 @@ final class XmlWriter {
     Result dest = new StreamResult(out);
     tf.transform(src, dest);
     out.flush();
+  }
+
+  /**
+   * Encodes a set of components (for example the current selection) as a stand-alone XML
+   * fragment, so they can be put on the system clipboard and pasted into another project.
+   */
+  static String writeComponents(LogisimFile file, LibraryLoader loader, Collection<Component> comps)
+      throws ParserConfigurationException, TransformerException {
+    final var doc = XmlUtil.getHardenedBuilderFactory().newDocumentBuilder().newDocument();
+    final var context = new XmlWriter(file, doc, loader);
+    doc.appendChild(context.fromComponents(comps));
+
+    final var tf = TransformerFactory.newInstance().newTransformer();
+    tf.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+    final var out = new StringWriter();
+    tf.transform(new DOMSource(doc), new StreamResult(out));
+    return out.toString();
+  }
+
+  Element fromComponents(Collection<Component> comps) {
+    final var ret = doc.createElement(XmlClipboard.ROOT_ELEMENT);
+    ret.setAttribute("source", BuildInfo.version.toString());
+
+    // Declare only the libraries the components come from. Their descriptors are what the
+    // reading side uses to find the matching libraries in the target project.
+    for (final var lib : file.getLibraries()) {
+      // A library can be listed twice (e.g. after the float library repair of old files).
+      if (libs.containsKey(lib)) continue;
+      var used = false;
+      for (final var comp : comps) {
+        if (!(comp instanceof Wire) && libraryContains(lib, comp.getFactory())) {
+          used = true;
+          break;
+        }
+      }
+      if (!used) continue;
+      final var name = Integer.toString(libs.size());
+      libs.put(lib, name);
+      final var libElt = doc.createElement("lib");
+      libElt.setAttribute("name", name);
+      libElt.setAttribute("desc", loader.getDescriptor(lib));
+      ret.appendChild(libElt);
+    }
+
+    for (final var comp : comps) {
+      if (comp instanceof Wire wire) {
+        ret.appendChild(fromWire(wire, null));
+      }
+    }
+    for (final var comp : comps) {
+      if (!(comp instanceof Wire)) {
+        final var elt = fromComponent(comp);
+        if (elt != null) ret.appendChild(elt);
+      }
+    }
+    return ret;
   }
 
   void addAttributeSetContent(Element elt, AttributeSet attrs, AttributeDefaultProvider source, boolean userModifiedOnly) {
@@ -545,7 +603,7 @@ final class XmlWriter {
     final var ret = doc.createElement("wire");
     ret.setAttribute("from", w.getEnd0().toString());
     ret.setAttribute("to", w.getEnd1().toString());
-    final var pos = circuit.getWireBusWidthPos(w);
+    final var pos = circuit == null ? null : circuit.getWireBusWidthPos(w);
     if (pos != null && pos != Wire.BUS_WIDTH_POS_NONE) {
       ret.setAttribute("buswidthpos", pos.getValue().toString());
     }
