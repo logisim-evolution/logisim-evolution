@@ -33,7 +33,7 @@ class PrefMonitorDouble extends AbstractPrefMonitor<Double> {
     this.dflt = dflt;
     this.value = dflt;
     final var prefs = AppPreferences.getPrefs();
-    set(prefs.getDouble(name, dflt));
+    value = prefs.getDouble(name, dflt);
     prefs.addPreferenceChangeListener(this);
   }
 
@@ -57,10 +57,15 @@ class PrefMonitorDouble extends AbstractPrefMonitor<Double> {
     final var prop = event.getKey();
     final var name = getIdentifier();
     if (prop.equals(name)) {
-      final var oldValue = value;
-      final var newValue = prefs.getDouble(name, dflt);
-      if (newValue != oldValue) {
+      final double oldValue;
+      final double newValue;
+      // Must not run between the two steps of set(), or it would bring back the old value.
+      synchronized (this) {
+        oldValue = value;
+        newValue = prefs.getDouble(name, dflt);
         value = newValue;
+      }
+      if (newValue != oldValue) {
         AppPreferences.firePropertyChange(name, oldValue, newValue);
       }
     }
@@ -73,9 +78,18 @@ class PrefMonitorDouble extends AbstractPrefMonitor<Double> {
    * @param newValue The new double value to set.
    */
   public void set(Double newValue) {
-    final var newVal = newValue;
-    if (value != newVal) {
-      AppPreferences.getPrefs().putDouble(getIdentifier(), newVal);
+    final double newVal = newValue;
+    final double oldValue;
+    synchronized (this) {
+      oldValue = value;
+      if (newVal != oldValue) {
+        value = newVal;
+        AppPreferences.getPrefs().putDouble(getIdentifier(), newVal);
+      }
+    }
+    // Listeners run outside the lock, since they may show a dialog or change preferences.
+    if (newVal != oldValue) {
+      AppPreferences.firePropertyChange(getIdentifier(), oldValue, newVal);
     }
   }
 }

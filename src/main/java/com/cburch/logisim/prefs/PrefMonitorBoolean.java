@@ -44,7 +44,7 @@ public class PrefMonitorBoolean extends AbstractPrefMonitor<Boolean> implements 
     this.dflt = dflt;
     this.value = dflt;
     final var prefs = AppPreferences.getPrefs();
-    set(prefs.getBoolean(name, dflt));
+    value = prefs.getBoolean(name, dflt);
     prefs.addPreferenceChangeListener(this);
   }
 
@@ -75,11 +75,16 @@ public class PrefMonitorBoolean extends AbstractPrefMonitor<Boolean> implements 
     final var prop = event.getKey();
     final var name = getIdentifier();
     if (prop.equals(name)) {
-      final var oldValue = value;
-      final var newValue = prefs.getBoolean(name, dflt);
-      if (newValue != oldValue) {
+      final boolean oldValue;
+      final boolean newValue;
+      // Must not run between the two steps of set(), or it would bring back the old value.
+      synchronized (this) {
+        oldValue = value;
+        newValue = prefs.getBoolean(name, dflt);
         value = newValue;
-        AppPreferences.firePropertyChange(name, oldValue, newValue);
+      }
+      if (newValue != oldValue) {
+        valueChanged(oldValue, newValue);
       }
     }
   }
@@ -91,9 +96,26 @@ public class PrefMonitorBoolean extends AbstractPrefMonitor<Boolean> implements 
    * @param newValue The new value to set.
    */
   public void set(Boolean newValue) {
-    if (value != newValue) {
-      AppPreferences.getPrefs().putBoolean(getIdentifier(), newValue);
+    final boolean newVal = newValue;
+    final boolean oldValue;
+    synchronized (this) {
+      oldValue = value;
+      if (newVal != oldValue) {
+        value = newVal;
+        AppPreferences.getPrefs().putBoolean(getIdentifier(), newVal);
+      }
     }
+    // Listeners run outside the lock, since they may show a dialog or change preferences.
+    if (newVal != oldValue) {
+      valueChanged(oldValue, newVal);
+    }
+  }
+
+  /**
+   * Called whenever the value changes, through {@link #set} or the preferences. Notifies listeners.
+   */
+  protected void valueChanged(boolean oldValue, boolean newValue) {
+    AppPreferences.firePropertyChange(getIdentifier(), oldValue, newValue);
   }
 
   /**
