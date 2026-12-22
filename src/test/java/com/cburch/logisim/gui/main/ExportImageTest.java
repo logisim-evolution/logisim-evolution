@@ -13,10 +13,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.cburch.logisim.circuit.Circuit;
+import com.cburch.logisim.circuit.CircuitAttributes;
 import com.cburch.logisim.circuit.CircuitMutation;
 import com.cburch.logisim.circuit.CircuitState;
+import com.cburch.logisim.circuit.SplitterAttributes;
+import com.cburch.logisim.circuit.SplitterFactory;
+import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
+import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.data.Value;
 import com.cburch.logisim.file.Loader;
 import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.gui.generic.TikZWriter;
@@ -33,6 +40,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ExportImageTest {
 
@@ -144,6 +153,50 @@ class ExportImageTest {
   }
 
   @Test
+  void printerViewDrawsDefaultSubcircuitOutlineInBlack() {
+    final var originalComponentColor = AppPreferences.COMPONENT_COLOR.get();
+    setPreference(AppPreferences.COMPONENT_COLOR, AppPreferences.DARK_COMPONENT_COLOR);
+    try {
+      final var parent = new Circuit("parent", null, null);
+      final var child = new Circuit("child", null, null);
+      child.getStaticAttributes().setValue(CircuitAttributes.APPEARANCE_ATTR,
+          CircuitAttributes.APPEAR_CLASSIC);
+      final var factory = child.getSubcircuitFactory();
+      add(parent, factory.createComponent(Location.create(50, 50, true),
+          factory.createAttributeSet()));
+
+      assertEquals(Color.BLACK.getRGB(), renderCircuit(parent, true).getRGB(50, 65));
+      assertEquals(Color.WHITE.getRGB(), renderCircuit(parent, false).getRGB(50, 65));
+    } finally {
+      setPreference(AppPreferences.COMPONENT_COLOR, originalComponentColor);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void printerViewDrawsSplitterSpineInBlack(boolean legacy) {
+    final var originalBusColor = AppPreferences.BUS_COLOR.get();
+    final var originalCachedBusColor = Value.multiColor;
+    setPreference(AppPreferences.BUS_COLOR, AppPreferences.DARK_BUS_COLOR);
+    Value.multiColor = Color.WHITE;
+    try {
+      final var circuit = new Circuit("splitter", null, null);
+      final var factory = SplitterFactory.instance;
+      final var attrs = factory.createAttributeSet();
+      attrs.setValue(StdAttr.FACING, Direction.EAST);
+      attrs.setValue(SplitterAttributes.ATTR_APPEARANCE,
+          legacy ? SplitterAttributes.APPEAR_LEGACY : SplitterAttributes.APPEAR_CENTER);
+      add(circuit, factory.createComponent(Location.create(50, 50, true), attrs));
+
+      assertEquals(Color.BLACK.getRGB(), renderCircuit(circuit, true).getRGB(54, 50));
+      assertEquals(Color.WHITE.getRGB(), renderCircuit(circuit, false).getRGB(54, 50));
+    } finally {
+      setPreference(AppPreferences.BUS_COLOR, originalBusColor);
+      Value.multiColor = originalCachedBusColor;
+    }
+  }
+
+  @Test
   void rgbVideoCircuitEmbedsItsDisplayInSvg() throws Exception {
     final var file = LogisimFile.createNew(new Loader(null), null);
     final var project = new Project(file);
@@ -171,6 +224,29 @@ class ExportImageTest {
     assertTrue(content.contains("height=\"128\""));
     assertTrue(content.contains("transform=\"matrix(2 0 0 2 77 37)\""));
     assertTrue(content.contains("data:image/png;base64,"));
+  }
+
+  private static void add(Circuit circuit, Component component) {
+    final var mutation = new CircuitMutation(circuit);
+    mutation.add(component);
+    mutation.execute();
+  }
+
+  private static BufferedImage renderCircuit(Circuit circuit, boolean printerView) {
+    final var image = new BufferedImage(120, 100, BufferedImage.TYPE_INT_RGB);
+    final var graphics = image.createGraphics();
+    try {
+      ExportImage.paintExportBackground(
+          graphics, image.getWidth(), image.getHeight(), ExportImage.FORMAT_PNG,
+          printerView, DARK_CANVAS);
+      final var context =
+          new ComponentDrawContext(null, circuit, null, graphics, graphics, printerView);
+      context.setShowState(false);
+      circuit.draw(context, null);
+    } finally {
+      graphics.dispose();
+    }
+    return image;
   }
 
   private static boolean hasNonWhitePixel(BufferedImage image) {
