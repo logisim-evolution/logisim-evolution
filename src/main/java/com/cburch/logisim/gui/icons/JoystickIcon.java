@@ -19,6 +19,7 @@ public class JoystickIcon extends BaseIcon {
 
   @Override
   protected void paintIcon(Graphics2D g2) {
+    final var iconColor = g2.getColor();
     g2.setColor(Color.BLUE.darker().darker());
     final int[] xpos = {0, scale(6), scale(4), scale(2)};
     final int[] ypos = {scale(13), scale(13), scale(15), scale(15)};
@@ -33,7 +34,7 @@ public class JoystickIcon extends BaseIcon {
     var xtop = scale(13);
     var ytop = scale(3);
     g2.setStroke(new BasicStroke(scale(2)));
-    g2.setColor(Color.BLACK);
+    g2.setColor(iconColor);
     g2.drawLine(xtop, ytop, xbase, ybase);
     xtop -= scale(2);
     ytop -= scale(2);

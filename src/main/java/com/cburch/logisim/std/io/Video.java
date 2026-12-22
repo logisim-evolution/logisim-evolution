@@ -246,9 +246,7 @@ class Video extends ManagedComponent implements ToolTipMaker, AttributeListener 
   static void drawVideoIcon(ComponentDrawContext context, int x, int y) {
     final var g = context.getGraphics().create();
     g.translate(x, y);
-    g.setColor(Color.WHITE);
-    g.fillRoundRect(scale(2), scale(2), scale(16 - 1), scale(16 - 1), scale(3), scale(3));
-    g.setColor(Color.BLACK);
+    g.setColor(new Color(AppPreferences.COMPONENT_ICON_COLOR.get()));
     g.drawRoundRect(scale(2), scale(2), scale(16 - 1), scale(16 - 1), scale(3), scale(3));
     int five = scale(5);
     int ten = scale(10);

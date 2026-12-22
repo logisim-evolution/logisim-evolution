@@ -19,16 +19,15 @@ import com.cburch.logisim.data.Value;
 import com.cburch.logisim.fpga.designrulecheck.CorrectLabel;
 import com.cburch.logisim.fpga.designrulecheck.netlistComponent;
 import com.cburch.logisim.fpga.hdlgenerator.HdlGeneratorFactory;
+import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.util.ColorUtil;
 import com.cburch.logisim.util.GraphicsUtil;
-import com.cburch.logisim.util.IconsUtil;
 import com.cburch.logisim.util.StringGetter;
 import com.cburch.logisim.util.StringUtil;
 import java.awt.Color;
-import javax.swing.Icon;
+import java.awt.Graphics2D;
 
 public abstract class AbstractComponentFactory implements ComponentFactory {
-  private static final Icon toolIcon = IconsUtil.getIcon("subcirc.gif");
-
   private AttributeSet defaultSet;
   private final HdlGeneratorFactory myHDLGenerator;
   private final boolean requiresLabel;
@@ -143,20 +142,23 @@ public abstract class AbstractComponentFactory implements ComponentFactory {
 
   @Override
   public void paintIcon(ComponentDrawContext context, int x, int y, AttributeSet attrs) {
-    final var g = context.getGraphics();
-    if (toolIcon != null) {
-      toolIcon.paintIcon(context.getDestination(), g, x + 2, y + 2);
-    } else {
-      g.setColor(Color.black);
-      g.drawRect(x + 5, y + 2, 11, 17);
-      Value[] v = {Value.TRUE, Value.FALSE};
-      for (var i = 0; i < 3; i++) {
-        g.setColor(v[i % 2].getColor());
-        g.fillOval(x + 5 - 1, y + 5 + 5 * i - 1, 3, 3);
-        g.setColor(v[(i + 1) % 2].getColor());
-        g.fillOval(x + 16 - 1, y + 5 + 5 * i - 1, 3, 3);
-      }
+    final var g = (Graphics2D) context.getGraphics().create();
+    g.translate(x + 2, y + 2);
+    final double scale = AppPreferences.getScaled(1.0);
+    g.scale(scale, scale);
+    final var outline = new Color(AppPreferences.COMPONENT_ICON_COLOR.get());
+    g.setColor(ColorUtil.getComplementaryBlackWhite(outline));
+    g.fillRect(3, 0, 9, 14);
+    g.setColor(outline);
+    g.drawRect(3, 0, 9, 14);
+    Value[] v = {Value.TRUE, Value.FALSE};
+    for (var i = 0; i < 3; i++) {
+      g.setColor(v[i % 2].getColor());
+      g.fillOval(2, 2 + 4 * i, 3, 3);
+      g.setColor(v[(i + 1) % 2].getColor());
+      g.fillOval(11, 2 + 4 * i, 3, 3);
     }
+    g.dispose();
   }
 
   @Override

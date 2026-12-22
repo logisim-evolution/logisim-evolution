@@ -332,10 +332,7 @@ public class Canvas extends JPanel
 
   @Override
   public void center() {
-    final var g = getGraphics();
-    final var bounds = (g != null)
-        ? proj.getCurrentCircuit().getBounds(getGraphics())
-        : proj.getCurrentCircuit().getBounds();
+    final var bounds = getCircuitBounds();
     if (bounds.getHeight() == 0 || bounds.getWidth() == 0) {
       setScrollBar(0, 0);
       return;
@@ -374,10 +371,7 @@ public class Canvas extends JPanel
 
   public void computeSize(final boolean immediate) {
     if (proj.getCurrentCircuit() == null) return;
-    final var g = getGraphics();
-    final var bounds = (g != null)
-            ? proj.getCurrentCircuit().getBounds(getGraphics())
-            : proj.getCurrentCircuit().getBounds();
+    final var bounds = getCircuitBounds();
     var height = 0;
     var width = 0;
     if (bounds != null && viewport != null) {
@@ -398,6 +392,22 @@ public class Canvas extends JPanel
     oldPreferredSize = Bounds.create(0, 0, dim.width, dim.height);
     setPreferredSize(dim);
     revalidate();
+  }
+
+  /**
+   * Bounds of the current circuit, with labels measured in this canvas's graphics when it is
+   * displayable. Every {@link #getGraphics()} call creates a new graphics context, which is
+   * disposed here rather than left to the garbage collector.
+   */
+  private Bounds getCircuitBounds() {
+    final var circuit = proj.getCurrentCircuit();
+    final var g = getGraphics();
+    if (g == null) return circuit.getBounds();
+    try {
+      return circuit.getBounds(g);
+    } finally {
+      g.dispose();
+    }
   }
 
   public Rectangle getViewableBaseRect() {
@@ -752,10 +762,7 @@ public class Canvas extends JPanel
       viewport.repaint();
       return;
     }
-    final var g = getGraphics();
-    final var circBds = (g != null)
-            ? proj.getCurrentCircuit().getBounds(getGraphics())
-            : proj.getCurrentCircuit().getBounds();
+    final var circBds = getCircuitBounds();
     // no circuit
     if (circBds == null || circBds.getHeight() == 0 || circBds.getWidth() == 0) {
       viewport.clearArrows();
@@ -784,10 +791,7 @@ public class Canvas extends JPanel
     if (canvasPane != null) {
       viewableBase = canvasPane.getViewport().getViewRect();
     } else {
-      final var g = getGraphics();
-      final var bds = (g != null)
-            ? proj.getCurrentCircuit().getBounds(getGraphics())
-            : proj.getCurrentCircuit().getBounds();
+      final var bds = getCircuitBounds();
       viewableBase = new Rectangle(0, 0, bds.getWidth(), bds.getHeight());
     }
     double zoom = getZoomFactor();
@@ -1052,10 +1056,7 @@ public class Canvas extends JPanel
 
       viewport.setErrorMessage(null, null);
       if (proj.isStartupScreen()) {
-        final var g = getGraphics();
-        final var bounds = (g != null)
-              ? proj.getCurrentCircuit().getBounds(getGraphics())
-              : proj.getCurrentCircuit().getBounds();
+        final var bounds = getCircuitBounds();
         if (bounds.getHeight() != 0 || bounds.getWidth() != 0) proj.setStartupScreen(false);
       }
       if (e.getButton() == MouseEvent.BUTTON1
