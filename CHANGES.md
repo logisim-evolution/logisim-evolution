@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Added header New/Open/Save, docked NORTH toolbar, and improved ToolbarButton styling [#3280] (@friendsgamingyt611-sys).
   * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
     name (for example a Solarized Darklaf theme): theme colors are now stored under a
     compact preference key that stays within the Java Preferences key length limit
