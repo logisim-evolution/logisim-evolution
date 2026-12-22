@@ -247,39 +247,46 @@ final class XmlWriter {
     final var ret = doc.createElement(XmlClipboard.ROOT_ELEMENT);
     ret.setAttribute("source", BuildInfo.version.toString());
 
-    // Declare only the libraries the components come from. Their descriptors are what the
-    // reading side uses to find the matching libraries in the target project.
-    for (final var lib : file.getLibraries()) {
-      // A library can be listed twice (e.g. after the float library repair of old files).
-      if (libs.containsKey(lib)) continue;
-      var used = false;
-      for (final var comp : comps) {
-        if (!(comp instanceof Wire) && libraryContains(lib, comp.getFactory())) {
-          used = true;
-          break;
-        }
-      }
-      if (!used) continue;
-      final var name = Integer.toString(libs.size());
-      libs.put(lib, name);
-      final var libElt = doc.createElement("lib");
-      libElt.setAttribute("name", name);
-      libElt.setAttribute("desc", loader.getDescriptor(lib));
-      ret.appendChild(libElt);
-    }
-
     for (final var comp : comps) {
       if (comp instanceof Wire wire) {
         ret.appendChild(fromWire(wire, null));
+        continue;
       }
-    }
-    for (final var comp : comps) {
-      if (!(comp instanceof Wire)) {
-        final var elt = fromComponent(comp);
-        if (elt != null) ret.appendChild(elt);
+      final var lib = findLibraryForClipboard(comp.getFactory());
+      String libName = null;
+      if (lib == null) {
+        // Refers to a library that is not declared, so pasting reports the component as missing.
+        libName = "unknown";
+      } else if (lib != file) {
+        libName = libs.get(lib);
+        if (libName == null) {
+          // Declare only the libraries the components come from. Their descriptors are what the
+          // reading side uses to find the matching libraries in the target project.
+          libName = Integer.toString(libs.size());
+          libs.put(lib, libName);
+          final var libElt = doc.createElement("lib");
+          libElt.setAttribute("name", libName);
+          libElt.setAttribute("desc", loader.getDescriptor(lib));
+          ret.appendChild(libElt);
+        }
       }
+      final var elt = fromComponent(comp, libName);
+      if (elt != null) ret.appendChild(elt);
     }
     return ret;
+  }
+
+  /**
+   * Finds the library of a copied component. A circuit of a loaded library can be opened and
+   * copied from as well, it may use builtin libraries that the project itself has not loaded.
+   */
+  private Library findLibraryForClipboard(ComponentFactory source) {
+    final var lib = findLibrary(source);
+    if (lib != null) return lib;
+    for (final var builtin : file.getLoader().getBuiltin().getLibraries()) {
+      if (libraryContains(builtin, source)) return builtin;
+    }
+    return null;
   }
 
   void addAttributeSetContent(Element elt, AttributeSet attrs, AttributeDefaultProvider source, boolean userModifiedOnly) {
@@ -422,6 +429,11 @@ final class XmlWriter {
         return null;
       }
     }
+    return fromComponent(comp, libName);
+  }
+
+  private Element fromComponent(Component comp, String libName) {
+    final var source = comp.getFactory();
     if ("Text".equals(source.getName())) {
       /* check if the text element is empty, in this case we do not save */
       final var value = comp.getAttributeSet().getValue(Text.ATTR_TEXT);

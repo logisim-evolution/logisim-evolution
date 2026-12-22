@@ -58,7 +58,8 @@ public final class XmlClipboard {
       final var comps =
           new XmlReader(target.getLoader(), null).readComponents(in, target, unresolved);
       return new Decoded(comps, unresolved);
-    } catch (SAXException | LoaderException e) {
+    } catch (SAXException | RuntimeException e) {
+      // Any application can offer this data, so it may be invalid in ways a file never is.
       throw new IOException("Cannot decode clipboard data", e);
     }
   }

@@ -18,7 +18,6 @@ import java.awt.HeadlessException;
 import java.awt.Toolkit;
 import java.awt.datatransfer.ClipboardOwner;
 import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.beans.PropertyChangeListener;
@@ -52,8 +51,8 @@ class Clipboard {
 
   // Last contents set by this instance.
   private static Clipboard current = null;
-  // Whether the system clipboard still holds what this instance put there.
-  private static boolean ownsSystemClipboard = false;
+  // What this instance put on the system clipboard, or null once something else has replaced it.
+  private static Contents ownContents = null;
   //
   // instance variables and methods
   //
@@ -122,7 +121,7 @@ class Clipboard {
       final var contents = sysClip.getContents(null);
       if (contents == null || !contents.isDataFlavorSupported(COMPONENTS_FLAVOR)) {
         // Encoding may have failed on copy, then only this instance can paste the components.
-        return ownsSystemClipboard && current != null && current.xml == null ? current : null;
+        return ownContents != null && current != null && current.xml == null ? current : null;
       }
       final String xml;
       try (final var in = (InputStream) contents.getTransferData(COMPONENTS_FLAVOR)) {
@@ -156,20 +155,30 @@ class Clipboard {
     final var sysClip = getSystemClipboard();
     if (sysClip != null) {
       try {
-        if (value != null) {
-          final var contents = new Contents(value);
-          sysClip.setContents(contents, contents);
-          ownsSystemClipboard = true;
-        } else if (ownsSystemClipboard) {
-          // Only clear what we put there ourselves.
-          sysClip.setContents(new StringSelection(""), null);
-          ownsSystemClipboard = false;
-        }
+        final var contents = new Contents(value);
+        sysClip.setContents(contents, contents);
+        ownContents = contents;
       } catch (IllegalStateException e) {
         logger.warn("Cannot access the system clipboard", e);
       }
     }
     propertySupport.firePropertyChange(CONTENTS_PROPERTY, old, current);
+  }
+
+  /**
+   * Replaces {@code expected} by {@code value} (null for an empty clipboard), for undoing and
+   * redoing a copy. Does nothing if the clipboard no longer holds {@code expected}, so something
+   * the user has copied elsewhere in the meantime is not lost.
+   *
+   * @return whether the contents were replaced
+   */
+  static boolean replace(Clipboard expected, Clipboard value) {
+    final var isExpected =
+        getSystemClipboard() == null
+            ? current == expected
+            : ownContents != null && ownContents.clip == expected;
+    if (isExpected) set(value);
+    return isExpected;
   }
 
   public static Clipboard copyOf(Project proj, Selection sel, AttributeSet viewAttrs) {
@@ -205,6 +214,7 @@ class Clipboard {
     oldAttrs = value;
   }
 
+  /** What is put on the system clipboard, it offers no data if {@code clip} is null. */
   private static final class Contents implements Transferable, ClipboardOwner {
     private final Clipboard clip;
 
@@ -212,14 +222,18 @@ class Clipboard {
       this.clip = clip;
     }
 
+    private boolean hasData() {
+      return clip != null && clip.xml != null;
+    }
+
     @Override
     public DataFlavor[] getTransferDataFlavors() {
-      return clip.xml == null ? new DataFlavor[0] : new DataFlavor[] {COMPONENTS_FLAVOR};
+      return hasData() ? new DataFlavor[] {COMPONENTS_FLAVOR} : new DataFlavor[0];
     }
 
     @Override
     public boolean isDataFlavorSupported(DataFlavor flavor) {
-      return clip.xml != null && COMPONENTS_FLAVOR.equals(flavor);
+      return hasData() && COMPONENTS_FLAVOR.equals(flavor);
     }
 
     @Override
@@ -230,7 +244,7 @@ class Clipboard {
 
     @Override
     public void lostOwnership(java.awt.datatransfer.Clipboard clipboard, Transferable contents) {
-      if (current == clip) ownsSystemClipboard = false;
+      if (ownContents == this) ownContents = null;
     }
   }
 }

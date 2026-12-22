@@ -28,11 +28,14 @@ import com.cburch.logisim.tools.AddTool;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class XmlClipboardTest {
 
@@ -67,10 +70,27 @@ class XmlClipboardTest {
       </project>
       """;
 
+  /** Collects errors instead of showing them in a dialog. */
+  private static class RecordingLoader extends Loader {
+    private final List<String> errors = new ArrayList<>();
+
+    RecordingLoader() {
+      super(null);
+    }
+
+    @Override
+    public void showError(String description) {
+      errors.add(description);
+    }
+  }
+
   private static LogisimFile load(String xml) throws IOException {
+    return load(xml, new Loader(null));
+  }
+
+  private static LogisimFile load(String xml, Loader loader) throws IOException {
     final var file =
-        LogisimFile.load(
-            new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), new Loader(null));
+        LogisimFile.load(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), loader);
     assertNotNull(file);
     return file;
   }
@@ -315,6 +335,85 @@ class XmlClipboardTest {
     final var decoded = XmlClipboard.decode(load(TARGET_WITHOUT_GATES), xml);
     assertEquals(List.of("Pin", "Wire"), sortedNames(decoded.components()));
     assertEquals(List.of("No Such Thing", "Pin", "Pin"), decoded.unresolved().stream().sorted().toList());
+  }
+
+  @Test
+  void invalidValuesOnlySkipTheirComponent() throws IOException {
+    // The ROM does not expect empty contents and fails with a NullPointerException.
+    final var xml = """
+        <logisim-components source="5.2.0">
+          <lib desc="#Wiring" name="0"/>
+          <lib desc="#Memory" name="1"/>
+          <comp lib="1" loc="(100,100)" name="ROM"><a name="contents" val=""/></comp>
+          <comp lib="0" loc="(40,40)" name="Pin"/>
+        </logisim-components>
+        """;
+    final var target = load(project(WIRING + "<lib desc=\"#Memory\" name=\"9\"/>", ""));
+    final var decoded = XmlClipboard.decode(target, xml);
+    assertEquals(List.of("Pin"), sortedNames(decoded.components()));
+    assertEquals(List.of("ROM"), decoded.unresolved());
+  }
+
+  @Test
+  void invalidSourceVersionIsRejected() throws IOException {
+    final var target = load(TARGET_WITHOUT_GATES);
+    assertThrows(
+        IOException.class,
+        () -> XmlClipboard.decode(target, "<logisim-components source=\"99999999999.0.0\"/>"));
+  }
+
+  @Test
+  void componentsOfLibraryCircuitAreEncodedWithoutErrors(@TempDir Path dir) throws Exception {
+    // The library uses Gates, the project that loads the library does not.
+    final var library = dir.resolve("mylib.circ");
+    Files.writeString(library, """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <project source="4.0.0" version="1.0">
+          <lib desc="#Gates" name="0"/>
+          <main name="part"/>
+          <circuit name="part">
+            <comp lib="0" loc="(100,100)" name="AND Gate"/>
+            <comp loc="(300,100)" name="inner"/>
+          </circuit>
+          <circuit name="inner"/>
+        </project>
+        """);
+    final var main = dir.resolve("main.circ");
+    Files.writeString(main, project(WIRING + "<lib desc=\"file#mylib.circ\" name=\"9\"/>", ""));
+
+    final var loader = new RecordingLoader();
+    final var source = loader.openLogisimFile(main.toFile());
+    final var loaded = source.getLibraries().stream()
+        .filter(LoadedLibrary.class::isInstance)
+        .map(l -> (LogisimFile) ((LoadedLibrary) l).getBase())
+        .findFirst().orElseThrow();
+    final var comps = List.copyOf(loaded.getCircuit("part").getNonWires());
+    assertEquals(2, comps.size());
+    loader.errors.clear();
+
+    final var xml = XmlClipboard.encode(source, comps);
+    assertEquals(List.of(), loader.errors);
+
+    // Back into the same project "inner" is found in the library, "AND Gate" needs Gates.
+    assertEquals(List.of("AND Gate"), XmlClipboard.decode(source, xml).unresolved());
+    // Another project that only has Gates gets the gate and is told about the rest.
+    final var decoded = XmlClipboard.decode(load(project(WIRING_GATES, "")), xml);
+    assertEquals(List.of("AND Gate"), sortedNames(decoded.components()));
+    assertEquals(List.of("inner"), decoded.unresolved());
+  }
+
+  @Test
+  void componentOfUnloadedLibraryIsReportedOnPaste() throws IOException {
+    final var other = load(SOURCE);
+    final var sub = find(mainComponents(other), "sub");
+    // "sub" of another project is not known to this one, not even through a library.
+    final var loader = new RecordingLoader();
+    final var xml = XmlClipboard.encode(load(TARGET_WITHOUT_GATES, loader), List.of(sub));
+    assertEquals(List.of(), loader.errors);
+    final var target = load(project(WIRING, "<circuit name=\"sub\"/>"));
+    final var decoded = XmlClipboard.decode(target, xml);
+    assertTrue(decoded.components().isEmpty());
+    assertEquals(List.of("sub"), decoded.unresolved());
   }
 
   @Test

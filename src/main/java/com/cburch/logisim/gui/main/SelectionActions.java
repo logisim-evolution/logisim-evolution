@@ -311,10 +311,33 @@ public class SelectionActions {
     }
   }
 
-  private static class Copy extends SelectedComponentsAction {
-    private final Selection sel;
+  /**
+   * The clipboard part of copy and cut. Undo and redo leave the clipboard alone if something else
+   * has been copied since, possibly in another application.
+   */
+  private static class ClipboardChange {
     private Clipboard oldClip;
     private Clipboard newClip;
+    private boolean undone;
+
+    void copy(Project proj, Selection sel) {
+      oldClip = Clipboard.get(proj);
+      newClip = Clipboard.copyOf(proj, sel, sel.getAttributeSet());
+      Clipboard.set(newClip);
+    }
+
+    void undo() {
+      undone = Clipboard.replace(newClip, oldClip);
+    }
+
+    void redo() {
+      if (undone) Clipboard.replace(oldClip, newClip);
+    }
+  }
+
+  private static class Copy extends SelectedComponentsAction {
+    private final Selection sel;
+    private final ClipboardChange clipboardChange = new ClipboardChange();
 
     Copy(Selection sel) {
       this.sel = sel;
@@ -322,9 +345,7 @@ public class SelectionActions {
 
     @Override
     public void doItFirstTime(Project proj) {
-      oldClip = Clipboard.get(proj);
-      newClip = Clipboard.copyOf(proj, sel, sel.getAttributeSet());
-      Clipboard.set(newClip);
+      clipboardChange.copy(proj, sel);
     }
 
     @Override
@@ -339,20 +360,19 @@ public class SelectionActions {
 
     @Override
     public void undo(Project proj) {
-      Clipboard.set(oldClip);
+      clipboardChange.undo();
     }
 
     @Override
     public void redo(Project proj) {
-      Clipboard.set(newClip);
+      clipboardChange.redo();
     }
   }
 
   private static class Cut extends SelectedComponentsAction {
     private final Selection sel;
     private final Action second;
-    private Clipboard oldClip;
-    private Clipboard newClip;
+    private final ClipboardChange clipboardChange = new ClipboardChange();
 
     Cut(Selection sel) {
       this.sel = sel;
@@ -361,9 +381,7 @@ public class SelectionActions {
 
     @Override
     public void doItFirstTime(Project proj) {
-      oldClip = Clipboard.get(proj);
-      newClip = Clipboard.copyOf(proj, sel, sel.getAttributeSet());
-      Clipboard.set(newClip);
+      clipboardChange.copy(proj, sel);
       second.doIt(proj);
     }
 
@@ -375,12 +393,12 @@ public class SelectionActions {
     @Override
     public void undo(Project proj) {
       second.undo(proj);
-      Clipboard.set(oldClip);
+      clipboardChange.undo();
     }
 
     @Override
     public void redo(Project proj) {
-      Clipboard.set(newClip);
+      clipboardChange.redo();
       second.doIt(proj);
     }
   }

@@ -1191,6 +1191,10 @@ class XmlReader {
         comps.add(XmlCircuitReader.getComponent(compElt, context, false, true));
       } catch (XmlReaderException e) {
         unresolved.add(compElt.getAttribute("name"));
+      } catch (RuntimeException e) {
+        // Some components don't expect invalid attribute values, still read the other ones.
+        logger.warn("Ignoring component with invalid clipboard data", e);
+        unresolved.add(compElt.getAttribute("name"));
       }
     }
     return comps;
