@@ -104,8 +104,48 @@ public class AppPreferences {
       return separator < 0 ? lookAndFeel : lookAndFeel.substring(separator + 1);
     }
 
+    // Preferences keys are limited to Preferences.MAX_KEY_LENGTH (80) characters. A long
+    // LookAndFeel name such as SolarizedLightThemeDarklafLookAndFeel would push the
+    // ".defaults." key of a long color identifier past that limit and crash startup with
+    // "Key too long", so long theme names are stored under a compact, deterministic
+    // segment (a readable prefix plus a hash of the full name) instead. Short theme
+    // names keep their existing keys unchanged.
+    private static final int MAX_THEME_SEGMENT_LENGTH = 20;
+
+    private static String themeSegment() {
+      final var name = themeName();
+      if (name.length() <= MAX_THEME_SEGMENT_LENGTH) {
+        return name;
+      }
+      return name.substring(0, 12) + "-" + String.format("%08x", name.hashCode());
+    }
+
     private static String themePrefix() {
-      return THEME_COLOR_PREFIX + themeName() + ".";
+      return THEME_COLOR_PREFIX + themeSegment() + ".";
+    }
+
+    // Copies a value stored under the pre-compaction (full theme name) key, if that key
+    // was short enough to have been written, so custom colors survive the rename.
+    private void migrateLongThemeKey(String oldKey, String newKey) {
+      if (oldKey.equals(newKey) || oldKey.length() > Preferences.MAX_KEY_LENGTH) {
+        return;
+      }
+      final var prefs = getPrefs();
+      final var oldValue = prefs.get(oldKey, null);
+      if (oldValue != null) {
+        if (prefs.get(newKey, null) == null) {
+          prefs.put(newKey, oldValue);
+        }
+        prefs.remove(oldKey);
+      }
+    }
+
+    private void migrateLongThemeKeys() {
+      final var oldPrefix = THEME_COLOR_PREFIX + themeName() + ".";
+      migrateLongThemeKey(oldPrefix + getIdentifier(), getPreferenceKey());
+      migrateLongThemeKey(
+          oldPrefix + DEFAULT_COLOR_SEGMENT.substring(1) + getIdentifier(),
+          getDefaultPreferenceKey());
     }
 
     private String getDefaultPreferenceKey() {
@@ -134,6 +174,7 @@ public class AppPreferences {
     }
 
     private void migrateLegacyPreference() {
+      migrateLongThemeKeys();
       final var prefs = getPrefs();
       final var themeKey = getPreferenceKey();
       final var legacyValue = prefs.get(getIdentifier(), null);
@@ -154,6 +195,7 @@ public class AppPreferences {
 
     @Override
     protected void reload() {
+      migrateLongThemeKeys();
       ensureThemeDefault();
       super.reload();
     }
