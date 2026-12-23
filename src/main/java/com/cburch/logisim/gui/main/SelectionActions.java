@@ -57,8 +57,9 @@ public class SelectionActions {
     return new Delete(sel);
   }
 
-  public static Action copy(Selection sel) {
-    return new Copy(sel);
+  /** Puts the selection on the clipboard. The project does not change, so there is no undo. */
+  public static void copy(Project proj, Selection sel) {
+    Clipboard.set(Clipboard.copyOf(proj, sel, sel.getAttributeSet()));
   }
 
   public static Action cut(Selection sel) {
@@ -311,95 +312,24 @@ public class SelectionActions {
     }
   }
 
-  /**
-   * The clipboard part of copy and cut. Undo and redo leave the clipboard alone if something else
-   * has been copied since, possibly in another application.
-   */
-  private static class ClipboardChange {
-    private Clipboard oldClip;
-    private Clipboard newClip;
-    private boolean undone;
-
-    void copy(Project proj, Selection sel) {
-      oldClip = Clipboard.get(proj);
-      newClip = Clipboard.copyOf(proj, sel, sel.getAttributeSet());
-      Clipboard.set(newClip);
-    }
-
-    void undo() {
-      undone = Clipboard.replace(newClip, oldClip);
-    }
-
-    void redo() {
-      if (undone) Clipboard.replace(oldClip, newClip);
-    }
-  }
-
-  private static class Copy extends SelectedComponentsAction {
+  /** Deletes the selection after copying it. Undo and redo leave the clipboard alone. */
+  private static class Cut extends Delete {
     private final Selection sel;
-    private final ClipboardChange clipboardChange = new ClipboardChange();
-
-    Copy(Selection sel) {
-      this.sel = sel;
-    }
-
-    @Override
-    public void doItFirstTime(Project proj) {
-      clipboardChange.copy(proj, sel);
-    }
-
-    @Override
-    public String getName() {
-      return S.get("copySelectionAction");
-    }
-
-    @Override
-    public boolean isModification() {
-      return false;
-    }
-
-    @Override
-    public void undo(Project proj) {
-      clipboardChange.undo();
-    }
-
-    @Override
-    public void redo(Project proj) {
-      clipboardChange.redo();
-    }
-  }
-
-  private static class Cut extends SelectedComponentsAction {
-    private final Selection sel;
-    private final Action second;
-    private final ClipboardChange clipboardChange = new ClipboardChange();
 
     Cut(Selection sel) {
+      super(sel);
       this.sel = sel;
-      second = new Delete(sel);
     }
 
     @Override
     public void doItFirstTime(Project proj) {
-      clipboardChange.copy(proj, sel);
-      second.doIt(proj);
+      copy(proj, sel);
+      super.doItFirstTime(proj);
     }
 
     @Override
     public String getName() {
       return S.get("cutSelectionAction");
-    }
-
-    @Override
-    public void undo(Project proj) {
-      second.undo(proj);
-      clipboardChange.undo();
-    }
-
-    @Override
-    public void redo(Project proj) {
-      clipboardChange.redo();
-      second.doIt(proj);
     }
   }
 

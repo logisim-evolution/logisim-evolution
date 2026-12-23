@@ -165,22 +165,6 @@ class Clipboard {
     propertySupport.firePropertyChange(CONTENTS_PROPERTY, old, current);
   }
 
-  /**
-   * Replaces {@code expected} by {@code value} (null for an empty clipboard), for undoing and
-   * redoing a copy. Does nothing if the clipboard no longer holds {@code expected}, so something
-   * the user has copied elsewhere in the meantime is not lost.
-   *
-   * @return whether the contents were replaced
-   */
-  static boolean replace(Clipboard expected, Clipboard value) {
-    final var isExpected =
-        getSystemClipboard() == null
-            ? current == expected
-            : ownContents != null && ownContents.clip == expected;
-    if (isExpected) set(value);
-    return isExpected;
-  }
-
   public static Clipboard copyOf(Project proj, Selection sel, AttributeSet viewAttrs) {
     return new Clipboard(proj, sel, viewAttrs);
   }
@@ -214,7 +198,6 @@ class Clipboard {
     oldAttrs = value;
   }
 
-  /** What is put on the system clipboard, it offers no data if {@code clip} is null. */
   private static final class Contents implements Transferable, ClipboardOwner {
     private final Clipboard clip;
 
@@ -222,18 +205,14 @@ class Clipboard {
       this.clip = clip;
     }
 
-    private boolean hasData() {
-      return clip != null && clip.xml != null;
-    }
-
     @Override
     public DataFlavor[] getTransferDataFlavors() {
-      return hasData() ? new DataFlavor[] {COMPONENTS_FLAVOR} : new DataFlavor[0];
+      return clip.xml == null ? new DataFlavor[0] : new DataFlavor[] {COMPONENTS_FLAVOR};
     }
 
     @Override
     public boolean isDataFlavorSupported(DataFlavor flavor) {
-      return hasData() && COMPONENTS_FLAVOR.equals(flavor);
+      return clip.xml != null && COMPONENTS_FLAVOR.equals(flavor);
     }
 
     @Override

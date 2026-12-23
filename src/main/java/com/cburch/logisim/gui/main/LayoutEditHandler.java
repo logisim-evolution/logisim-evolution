@@ -106,7 +106,7 @@ public class LayoutEditHandler extends EditHandler
 
     final var proj = frame.getProject();
     final var sel = frame.getCanvas().getSelection();
-    proj.doAction(SelectionActions.copy(sel));
+    SelectionActions.copy(proj, sel);
   }
 
   @Override

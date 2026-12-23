@@ -17,12 +17,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import com.cburch.logisim.circuit.CircuitMutation;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.file.Loader;
 import com.cburch.logisim.file.LogisimFile;
 import com.cburch.logisim.instance.StdAttr;
-import com.cburch.logisim.proj.Action;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.std.wiring.Pin;
 import java.awt.Toolkit;
@@ -33,13 +33,12 @@ import java.awt.datatransfer.Transferable;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-/** Undoing and redoing a copy must not touch what the user has copied elsewhere since. */
+/** Undo and redo must never change the clipboard. */
 class ClipboardUndoTest {
 
   /** In-memory clipboard that reports lost ownership at once instead of on the event thread. */
@@ -61,6 +60,7 @@ class ClipboardUndoTest {
   private final FakeClipboard systemClipboard = new FakeClipboard();
   private MockedStatic<Toolkit> toolkits;
   private Project project;
+  private Selection selection;
 
   @BeforeEach
   void useFakeClipboard() throws IOException {
@@ -75,8 +75,11 @@ class ClipboardUndoTest {
     final var file =
         LogisimFile.load(
             new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), new Loader(null));
-    project = mock(Project.class);
-    when(project.getLogisimFile()).thenReturn(file);
+    project = new Project(file);
+    project.getCurrentCircuit().setProject(project);
+    final var canvas = mock(Canvas.class);
+    when(canvas.getCircuit()).thenReturn(project.getCurrentCircuit());
+    selection = new Selection(project, canvas);
 
     final var toolkit = mock(Toolkit.class);
     when(toolkit.getSystemClipboard()).thenReturn(systemClipboard);
@@ -86,19 +89,19 @@ class ClipboardUndoTest {
 
   @AfterEach
   void restoreToolkit() {
-    Clipboard.set(null);
     toolkits.close();
   }
 
-  private Action copy(String label) {
+  /** Adds a pin to the circuit and selects it. */
+  private Component selectNewPin(String label) {
     final var attrs = Pin.FACTORY.createAttributeSet();
     attrs.setValue(StdAttr.LABEL, label);
     final var pin = Pin.FACTORY.createComponent(Location.create(100, 100, false), attrs);
-    final var selection = mock(Selection.class);
-    when(selection.getComponents()).thenReturn(Set.<Component>of(pin));
-    final var action = SelectionActions.copy(selection);
-    action.doIt(project);
-    return action;
+    final var mutation = new CircuitMutation(project.getCurrentCircuit());
+    mutation.add(pin);
+    mutation.execute();
+    selection.add(pin);
+    return pin;
   }
 
   private void copyTextElsewhere(String text) {
@@ -118,73 +121,60 @@ class ClipboardUndoTest {
   }
 
   @Test
-  void undoAndRedoSwitchBetweenCopies() {
-    final var first = copy("a");
-    final var second = copy("b");
-    assertEquals("b", pastedLabel());
+  void copyIsNotUndoable() {
+    selectNewPin("a");
 
-    second.undo(project);
-    assertEquals("a", pastedLabel());
-    first.undo(project);
-    assertNull(pastedLabel());
+    SelectionActions.copy(project, selection);
 
-    first.doIt(project);
     assertEquals("a", pastedLabel());
-    second.doIt(project);
-    assertEquals("b", pastedLabel());
+    assertNull(project.getLastAction());
   }
 
   @Test
-  void undoAndRedoKeepTextCopiedElsewhere() throws Exception {
-    copy("a");
-    final var second = copy("b");
+  void copyKeepsWhatCanBeRedone() {
+    final var pin = selectNewPin("a");
+    project.doAction(SelectionActions.clear(selection));
+    project.undoAction();
+
+    SelectionActions.copy(project, selection);
+    project.redoAction();
+
+    assertFalse(project.getCurrentCircuit().contains(pin));
+    assertEquals("a", pastedLabel());
+  }
+
+  @Test
+  void undoAndRedoOfCutKeepTheCutComponentsOnTheClipboard() {
+    final var circuit = project.getCurrentCircuit();
+    final var pin = selectNewPin("a");
+
+    project.doAction(SelectionActions.cut(selection));
+    assertFalse(circuit.contains(pin));
+    assertEquals("a", pastedLabel());
+
+    project.undoAction();
+    assertTrue(circuit.contains(pin));
+    assertEquals("a", pastedLabel());
+
+    project.redoAction();
+    assertFalse(circuit.contains(pin));
+    assertEquals("a", pastedLabel());
+  }
+
+  @Test
+  void undoAndRedoOfCutKeepTextCopiedElsewhere() throws Exception {
+    final var circuit = project.getCurrentCircuit();
+    final var pin = selectNewPin("a");
+    project.doAction(SelectionActions.cut(selection));
     copyTextElsewhere("important");
 
-    second.undo(project);
+    project.undoAction();
+    assertTrue(circuit.contains(pin));
     assertEquals("important", copiedText());
-    second.doIt(project);
+
+    project.redoAction();
+    assertFalse(circuit.contains(pin));
     assertEquals("important", copiedText());
     assertNull(pastedLabel());
-  }
-
-  @Test
-  void redoKeepsTextCopiedAfterUndo() throws Exception {
-    copy("a");
-    final var second = copy("b");
-    second.undo(project);
-    copyTextElsewhere("important");
-
-    second.doIt(project);
-    assertEquals("important", copiedText());
-  }
-
-  @Test
-  void redoAfterSkippedUndoStillRestoresLaterCopy() {
-    final var first = copy("a");
-    copyTextElsewhere("text");
-    final var second = copy("b");
-
-    second.undo(project);
-    first.undo(project);
-    first.doIt(project);
-    second.doIt(project);
-    assertEquals("b", pastedLabel());
-  }
-
-  @Test
-  void undoKeepsCopyFromAnotherProject() {
-    final var first = copy("a");
-    copy("from another project");
-    first.undo(project);
-    assertEquals("from another project", pastedLabel());
-  }
-
-  @Test
-  void undoneFirstCopyLeavesClipboardEmpty() {
-    copy("a").undo(project);
-    final var contents = systemClipboard.getContents(null);
-    assertEquals(0, contents.getTransferDataFlavors().length);
-    assertFalse(contents.isDataFlavorSupported(Clipboard.COMPONENTS_FLAVOR));
-    assertTrue(Clipboard.get(project) == null);
   }
 }
