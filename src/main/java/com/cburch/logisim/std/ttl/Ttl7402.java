@@ -23,6 +23,11 @@ public class Ttl7402 extends AbstractTtlGate {
   public static final String _ID = "7402";
 
   private static class NorGateHdlGeneratorFactory extends AbstractGateHdlGenerator {
+
+    public NorGateHdlGeneratorFactory() {
+      super(false, true);
+    }
+
     @Override
     public LineBuffer getLogicFunction(int index) {
       return LineBuffer.getHdlBuffer()
