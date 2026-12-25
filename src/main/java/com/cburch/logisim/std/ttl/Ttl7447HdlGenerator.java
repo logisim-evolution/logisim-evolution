@@ -91,7 +91,7 @@ public class Ttl7447HdlGenerator extends AbstractHdlGeneratorFactory {
           assign Segg = realSegments[6];
           assign bcd  = {BCD3, BCD2, BCD1, BCD0};
 
-          assign realSegments = BI == 0 ? 7'h7F : LT == 0 ? 0 : RBI == 0 && bcd == 0 ? 7'h7F : !segments;
+          assign realSegments = BI == 0 ? 7'h7F : LT == 0 ? 0 : RBI == 0 && bcd == 0 ? 7'h7F : ~segments;
           """);
     }
     return contents.empty();

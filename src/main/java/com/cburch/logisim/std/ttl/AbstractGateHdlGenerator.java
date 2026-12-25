@@ -24,13 +24,25 @@ public class AbstractGateHdlGenerator extends AbstractHdlGeneratorFactory {
   }
 
   public AbstractGateHdlGenerator(boolean isInverter) {
+    this(isInverter, false);
+  }
+
+  /**
+   * Creates the generator of a chip with six single input or four dual input gates.
+   *
+   * @param isInverter {@code true} for six gates with one input each
+   * @param mirrored {@code true} if the dual input gates have their output on the other side of the
+   *     inputs than the 7400, which is the pinout of the 7402
+   */
+  protected AbstractGateHdlGenerator(boolean isInverter, boolean mirrored) {
     super();
     this.isInverter = isInverter;
     final var nrOfGates = (isInverter) ? 6 : 4;
     for (var gate = 0; gate < nrOfGates; gate++) {
-      var inindex1 = (gate < 2) ? gate * 3 : gate * 3 + 1;
+      final var inputsFirst = (gate < 2) != mirrored;
+      var inindex1 = inputsFirst ? gate * 3 : gate * 3 + 1;
       final var inindex2 = inindex1 + 1;
-      var outindex = (gate < 2) ? gate * 3 + 2 : gate * 3;
+      var outindex = inputsFirst ? gate * 3 + 2 : gate * 3;
       if (isInverter) {
         inindex1 = (gate < 3) ? gate * 2 : gate * 2 + 1;
         outindex = (gate < 3) ? gate * 2 + 1 : gate * 2;
