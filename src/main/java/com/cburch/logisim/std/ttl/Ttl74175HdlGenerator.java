@@ -22,7 +22,7 @@ public class Ttl74175HdlGenerator extends AbstractHdlGeneratorFactory {
   public Ttl74175HdlGenerator() {
     super();
     myWires
-        .addWire("curState", 4)
+        .addRegister("curState", 4)
         .addWire("nextState", 4);
     myPorts
         .add(Port.CLOCK, HdlPorts.CLOCK, 1, 7)
@@ -66,7 +66,7 @@ public class Ttl74175HdlGenerator extends AbstractHdlGeneratorFactory {
             nQ3 <= {{not}}(curState(2));
             Q3  <= curState(2);
             nQ4 <= {{not}}(curState(3));
-            Q4  <= curState(3);")
+            Q4  <= curState(3);
             """);
     } else {
       contents.add("""

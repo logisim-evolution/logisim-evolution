@@ -3,6 +3,9 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the generated VHDL/Verilog of the TTL 74165, 74175, 74273, 74374 and 74377 failing to
+    compile. The 74165 also had its Q7 and Q7n outputs swapped, and its VHDL did not load while
+    the clock was inhibited [#3317] (@erendirek).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
     `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
     [#3311] (@AurkoDatta).
