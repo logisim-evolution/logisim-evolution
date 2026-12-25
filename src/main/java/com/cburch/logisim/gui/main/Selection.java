@@ -190,9 +190,11 @@ public class Selection extends SelectionBase {
 
   private class MyListener implements ProjectListener, CircuitListener {
     private final WeakHashMap<Action, SelectionSave> savedSelections;
+    private final WeakHashMap<Action, SelectionSave> selectionsAfter;
 
     MyListener() {
       savedSelections = new WeakHashMap<>();
+      selectionsAfter = new WeakHashMap<>();
     }
 
     @Override
@@ -235,35 +237,45 @@ public class Selection extends SelectionBase {
         final var save = savedSelections.get(event.getData());
         if (save != null && save.isSame(Selection.this)) {
           savedSelections.remove(event.getData());
+        } else if (save != null) {
+          selectionsAfter.put((Action) event.getData(), SelectionSave.create(Selection.this));
         }
       } else if (type == ProjectEvent.ACTION_MERGE) {
         final var save = savedSelections.get(event.getOldData());
         savedSelections.put((Action) event.getData(), save);
-      } else if (type == ProjectEvent.UNDO_COMPLETE) {
-        final var circ = event.getProject().getCurrentCircuit();
-        final var act = (Action) event.getData();
-        final var save = savedSelections.get(act);
         if (save != null) {
-          lifted.clear();
-          selected.clear();
-          for (int i = 0; i < 2; i++) {
-            Component[] cs;
-            if (i == 0) cs = save.getFloatingComponents();
-            else cs = save.getAnchoredComponents();
+          selectionsAfter.put((Action) event.getData(), SelectionSave.create(Selection.this));
+        }
+      } else if (type == ProjectEvent.UNDO_COMPLETE) {
+        restore(event.getProject(), savedSelections.get((Action) event.getData()));
+      } else if (type == ProjectEvent.REDO_COMPLETE) {
+        // Redo replays the circuit changes only, so put back the selection the action left,
+        // e.g. the floating components of a paste.
+        restore(event.getProject(), selectionsAfter.get((Action) event.getData()));
+      }
+    }
 
-            if (cs != null) {
-              for (final var c : cs) {
-                if (circ.contains(c)) {
-                  selected.add(c);
-                } else {
-                  lifted.add(c);
-                }
-              }
+    private void restore(Project proj, SelectionSave save) {
+      if (save == null) return;
+      final var circ = proj.getCurrentCircuit();
+      lifted.clear();
+      selected.clear();
+      for (int i = 0; i < 2; i++) {
+        Component[] cs;
+        if (i == 0) cs = save.getFloatingComponents();
+        else cs = save.getAnchoredComponents();
+
+        if (cs != null) {
+          for (final var c : cs) {
+            if (circ.contains(c)) {
+              selected.add(c);
+            } else {
+              lifted.add(c);
             }
           }
-          fireSelectionChanged();
         }
       }
+      fireSelectionChanged();
     }
   }
 }
