@@ -233,16 +233,26 @@ public class SelectionActions {
   }
 
   private abstract static class SelectedComponentsAction extends Action {
+    protected final Selection sel;
     public CircuitTransaction xnForward;
     public CircuitTransaction xnReverse;
+    private SelectionSave selectionAfter;
     private boolean hasDoneFirstTime = false;
+
+    SelectedComponentsAction(Selection sel) {
+      this.sel = sel;
+    }
 
     @Override
     public void doIt(Project proj) {
       if (hasDoneFirstTime) {
         this.redo(proj);
+        // Floating components live in the selection only, so replaying the circuit transaction
+        // does not bring them back.
+        sel.restore(selectionAfter, proj.getCurrentCircuit());
       } else {
         this.doItFirstTime(proj);
+        selectionAfter = SelectionSave.create(sel);
         hasDoneFirstTime = true;
       }
     }
@@ -267,12 +277,11 @@ public class SelectionActions {
    * Code taken from Cornell's version of Logisim: http://www.cs.cornell.edu/courses/cs3410/2015sp/
    */
   private static class Anchor extends SelectedComponentsAction {
-    private final Selection sel;
     private final int numAnchor;
     private final SelectionSave before;
 
     Anchor(Selection sel, int numAnchor) {
-      this.sel = sel;
+      super(sel);
       this.before = SelectionSave.create(sel);
       this.numAnchor = numAnchor;
     }
@@ -309,12 +318,11 @@ public class SelectionActions {
   }
 
   private static class Copy extends SelectedComponentsAction {
-    private final Selection sel;
     private Clipboard oldClip;
     private Clipboard newClip;
 
     Copy(Selection sel) {
-      this.sel = sel;
+      super(sel);
     }
 
     @Override
@@ -346,13 +354,12 @@ public class SelectionActions {
   }
 
   private static class Cut extends SelectedComponentsAction {
-    private final Selection sel;
     private final Action second;
     private Clipboard oldClip;
     private Clipboard newClip;
 
     Cut(Selection sel) {
-      this.sel = sel;
+      super(sel);
       second = new Delete(sel);
     }
 
@@ -383,10 +390,8 @@ public class SelectionActions {
   }
 
   private static class Delete extends SelectedComponentsAction {
-    private final Selection sel;
-
     Delete(Selection sel) {
-      this.sel = sel;
+      super(sel);
     }
 
     @Override
@@ -409,13 +414,12 @@ public class SelectionActions {
    * Code taken from Cornell's version of Logisim: http://www.cs.cornell.edu/courses/cs3410/2015sp/
    */
   private static class Drop extends SelectedComponentsAction {
-    private final Selection sel;
     private final Component[] drops;
     private final int numDrops;
     private final SelectionSave before;
 
     Drop(Selection sel, Collection<Component> toDrop, int numDrops) {
-      this.sel = sel;
+      super(sel);
       this.drops = new Component[toDrop.size()];
       toDrop.toArray(this.drops);
       this.numDrops = numDrops;
@@ -458,11 +462,10 @@ public class SelectionActions {
   }
 
   private static class Duplicate extends SelectedComponentsAction {
-    private final Selection sel;
     private SelectionSave after;
 
     Duplicate(Selection sel) {
-      this.sel = sel;
+      super(sel);
     }
 
     @Override
@@ -483,12 +486,11 @@ public class SelectionActions {
   }
 
   private static class Paste extends SelectedComponentsAction {
-    private final Selection sel;
     private final HashMap<Component, Component> componentReplacements;
     private SelectionSave after;
 
     Paste(Selection sel, HashMap<Component, Component> replacements) {
-      this.sel = sel;
+      super(sel);
       this.componentReplacements = replacements;
     }
 
@@ -550,14 +552,13 @@ public class SelectionActions {
   }
 
   private static class Translate extends SelectedComponentsAction {
-    private final Selection sel;
     private final int dx;
     private final int dy;
     private final ReplacementMap replacements;
     private final SelectionSave before;
 
     Translate(Selection sel, int dx, int dy, ReplacementMap replacements) {
-      this.sel = sel;
+      super(sel);
       this.dx = dx;
       this.dy = dy;
       this.replacements = replacements;
