@@ -3,12 +3,14 @@
 # Changes #
 
 * @dev (????-??-??)
-  * Fixed the generated VHDL/Verilog of the TTL 74165, 74175, 74273, 74374 and 74377 failing to
-    compile. The 74165 also had its Q7 and Q7n outputs swapped, and its VHDL did not load while
-    the clock was inhibited [#3317] (@erendirek).
+  * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
+    invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
     `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
     [#3311] (@AurkoDatta).
+  * Fixed the generated VHDL/Verilog of the TTL 74165, 74175, 74273, 74374 and 74377 failing to
+    compile. The 74165 also had its Q7 and Q7n outputs swapped, and its VHDL did not load while
+    the clock was inhibited [#3317] (@erendirek).
   * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
     name (for example a Solarized Darklaf theme): theme colors are now stored under a
     compact preference key that stays within the Java Preferences key length limit
