@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
+    invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
   * Fixed the generated Verilog of the PLA not compiling and having the bits of its input
     patterns and outputs reversed [#3316] (@erendirek).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
