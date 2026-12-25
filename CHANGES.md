@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the generated Verilog of the PLA not compiling and having the bits of its input
+    patterns and outputs reversed [#3316] (@erendirek).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
     `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
     [#3311] (@AurkoDatta).
