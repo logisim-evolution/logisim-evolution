@@ -433,7 +433,6 @@ public class Parser {
               tokens.add(new Token(TOKEN_ERROR_BRACE, start, in.substring(bracestart), 0));
               continue;
             }
-            pos++;
           }
           if (subscript != null) {
             subscript = subscript.trim();
