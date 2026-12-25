@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).
   * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
     invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:

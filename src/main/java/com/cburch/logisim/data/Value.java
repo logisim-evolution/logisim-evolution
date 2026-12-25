@@ -243,7 +243,7 @@ public final class Value {
       }
     }
 
-    unknown &= ((1L << w) - 1);
+    unknown &= width.getMask();
     return create(w, 0, unknown, value);
   }
 
