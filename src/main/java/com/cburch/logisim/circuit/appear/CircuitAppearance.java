@@ -300,7 +300,11 @@ public class CircuitAppearance extends Drawing implements AttributeListener {
       }
     }
     final var isPrintView = painter.isPrintView();
-    for (final var shape : getObjectsFromBottom()) {
+    // Rebuild generated shapes under the active print palette. Their cached colors are for editing.
+    final var shapes = isPrintView && circuit != null && isDefaultAppearance()
+        ? buildDefaultAppearance()
+        : getObjectsFromBottom();
+    for (final var shape : shapes) {
       if (!(shape instanceof AppearanceElement)) {
         final var dup = g.create();
         if (shape instanceof ImageShape imgShape && isPrintView) {
@@ -335,10 +339,13 @@ public class CircuitAppearance extends Drawing implements AttributeListener {
         : true;
   }
 
+  private List<CanvasObject> buildDefaultAppearance() {
+    return DefaultAppearance.build(
+        circuitPins.getPins(), getCircuitAppearance(), isNamedBoxShapedFixedSize(), getName());
+  }
+
   public void recomputeDefaultAppearance() {
-    final var shapes = DefaultAppearance.build(circuitPins.getPins(), getCircuitAppearance(),
-        isNamedBoxShapedFixedSize(), getName());
-    setObjectsForce(shapes, true);
+    setObjectsForce(buildDefaultAppearance(), true);
   }
 
   void recomputePorts() {

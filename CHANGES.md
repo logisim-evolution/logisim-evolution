@@ -8,6 +8,8 @@
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
     `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
     [#3311] (@AurkoDatta).
+  * Fixed default subcircuit symbols and splitter spines disappearing in Printer View exports
+    and printouts when a dark theme is active [#3302] (@Pruthviraj70).
   * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
     name (for example a Solarized Darklaf theme): theme colors are now stored under a
     compact preference key that stays within the Java Preferences key length limit
