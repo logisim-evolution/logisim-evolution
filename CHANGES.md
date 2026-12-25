@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed redo after undoing a paste: the pasted components now come back instead of
+    disappearing [#3308] (@yashnimde-ship-it).
   * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
     invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
