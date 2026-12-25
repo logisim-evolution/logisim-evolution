@@ -16,7 +16,6 @@ import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.std.wiring.ProbeAttributes;
 import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
-import java.util.prefs.PreferenceChangeEvent;
 
 /**
  * Represents a preference monitor for boolean values with additional
@@ -58,41 +57,28 @@ public class PrefMonitorBooleanConvert extends PrefMonitorBoolean {
   }
 
   /**
-   * Handles preference changes, updates the internal value if needed,
-   * and fires conversion events to registered listeners.
-   *
-   * @param event The event indicating a preference change.
+   * Notifies listeners of a value change and fires conversion events to registered listeners.
    */
   @Override
-  public void preferenceChange(PreferenceChangeEvent event) {
-    final var prefs = event.getNode();
-    final var prop = event.getKey();
-    final var name = getIdentifier();
-    if (prop.equals(name)) {
-      final var oldValue = value;
-      final var newValue = prefs.getBoolean(name, dflt);
-      if (newValue != oldValue) {
-        value = newValue;
-        AppPreferences.firePropertyChange(name, oldValue, newValue);
-        if (!myListeners.isEmpty()) {
-          final var e =
-              new ConvertEvent(
-                  newValue ? ProbeAttributes.APPEAR_EVOLUTION_NEW : StdAttr.APPEAR_CLASSIC);
-          Object[] options = {S.get("OptionYes"), S.get("OptionNo")};
-          int ret =
-              OptionPane.showOptionDialog(
-                  KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(),
-                  S.get("OptionConvertAllPinsProbes", e.getValue().getDisplayGetter().toString()),
-                  S.get("OptionConvertAll"),
-                  OptionPane.YES_NO_OPTION,
-                  OptionPane.QUESTION_MESSAGE,
-                  null,
-                  options,
-                  options[0]);
-          if (ret == OptionPane.YES_OPTION) {
-            fireConvertAction(e);
-          }
-        }
+  protected void valueChanged(boolean oldValue, boolean newValue) {
+    super.valueChanged(oldValue, newValue);
+    if (!myListeners.isEmpty()) {
+      final var e =
+          new ConvertEvent(
+              newValue ? ProbeAttributes.APPEAR_EVOLUTION_NEW : StdAttr.APPEAR_CLASSIC);
+      Object[] options = {S.get("OptionYes"), S.get("OptionNo")};
+      int ret =
+          OptionPane.showOptionDialog(
+              KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow(),
+              S.get("OptionConvertAllPinsProbes", e.getValue().getDisplayGetter().toString()),
+              S.get("OptionConvertAll"),
+              OptionPane.YES_NO_OPTION,
+              OptionPane.QUESTION_MESSAGE,
+              null,
+              options,
+              options[0]);
+      if (ret == OptionPane.YES_OPTION) {
+        fireConvertAction(e);
       }
     }
   }

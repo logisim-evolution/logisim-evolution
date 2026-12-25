@@ -18,6 +18,8 @@
     longer makes the canvas measure the whole circuit and repaint it unthrottled every 10 ms, and it
     stops after a reset or when the clock is removed. Labels are also split into lines without
     compiling a regular expression on every repaint [#3169] (@KunyQi).
+  * Fixed some preferences, such as the UI scale, still reading their old value right after being
+    changed, which also made a startup font test fail now and then [#3300] (@KunyQi).
   * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
   * Fixed generated FPGA HDL treating active-low latches and level-sensitive registers as active-high
     when driven by a non-gated clock [#3279] (@mvanhorn).
