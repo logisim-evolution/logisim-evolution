@@ -3,6 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
+    (@inj-src).
   * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
     invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:

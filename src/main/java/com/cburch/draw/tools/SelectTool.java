@@ -124,6 +124,7 @@ public class SelectTool extends AbstractTool {
 
       final var size = (int) Math.ceil(HANDLE_SIZE * Math.sqrt(zoom));
       final var offs = size / 2;
+      final var handleColor = gfxCopy.getColor();
       for (final var obj : selection.getSelected()) {
         final var handles =
             (action == MOVE_HANDLE && obj == moveHandleObj)
@@ -140,7 +141,10 @@ public class SelectTool extends AbstractTool {
           }
           x = (int) Math.round(zoom * x);
           y = (int) Math.round(zoom * y);
-          gfxCopy.clearRect(x - offs, y - offs, size, size);
+          // fillRect() rather than clearRect(), which is slow on Linux when antialiasing is on
+          gfxCopy.setColor(canvas.getBackground());
+          gfxCopy.fillRect(x - offs, y - offs, size, size);
+          gfxCopy.setColor(handleColor);
           gfxCopy.drawRect(x - offs, y - offs, size, size);
         }
       }
