@@ -12,12 +12,17 @@ package com.cburch.logisim.tools;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.cburch.logisim.comp.TextField;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.std.base.Text;
+import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.util.Objects;
 import org.junit.jupiter.api.AfterEach;
@@ -65,6 +70,40 @@ class TextToolTest {
     setCaret(tool, actions);
 
     assertSame(actions, tool.getTextEditActions());
+  }
+
+  @Test
+  void imeTracksTheInsertionPointOnlyWhileEditing() throws Exception {
+    final var tool = new TextTool();
+    final var graphics = new BufferedImage(100, 40, BufferedImage.TYPE_INT_ARGB).createGraphics();
+    try {
+      assertNull(tool.getCaretBounds(graphics));
+
+      final var field = new TextField(10, 20, TextField.H_LEFT, TextField.V_BASELINE);
+      field.setText("abc");
+      final Caret caret = field.getCaret(graphics, 1);
+      setCaret(tool, caret);
+      final var before = tool.getCaretBounds(graphics);
+
+      caret.keyPressed(
+          new KeyEvent(
+              new Canvas(),
+              KeyEvent.KEY_PRESSED,
+              0,
+              0,
+              KeyEvent.VK_RIGHT,
+              KeyEvent.CHAR_UNDEFINED));
+
+      assertTrue(tool.getCaretBounds(graphics).x > before.x);
+      assertEquals(2, tool.getInsertPositionOffset());
+
+      tool.deselect(null);
+      assertNull(tool.getCaretBounds(graphics));
+      assertEquals(0, tool.getInsertPositionOffset());
+      assertEquals("", tool.getCaretText());
+    } finally {
+      graphics.dispose();
+    }
   }
 
   private static void setCaret(TextTool tool, Caret caret) throws Exception {
