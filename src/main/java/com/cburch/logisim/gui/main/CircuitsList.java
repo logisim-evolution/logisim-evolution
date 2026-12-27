@@ -276,7 +276,7 @@ public class CircuitsList extends JPanel implements ToolboxModel.Listener {
             Color dotColor = switch (currentSimStatus) {
               case ERROR -> new Color(246, 97, 81); // Halted / Oscillation Red (#f66151)
               case RUNNING -> new Color(51, 209, 122); // Auto-ticking Running Green (#33d17a)
-              case PAUSED -> isDarkTheme ? new Color(229, 165, 10) : new Color(184, 125, 0); // Paused Amber
+              case PAUSED -> isDarkTheme ? new Color(224, 92, 92) : new Color(192, 57, 43); // Paused Red
               case IDLE -> isDarkTheme ? new Color(0x4C, 0xAF, 0x50) : new Color(0x2E, 0x7D, 0x32);
             };
 
