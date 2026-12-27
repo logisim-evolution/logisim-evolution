@@ -20,6 +20,7 @@ import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.generic.CanvasPane;
 import com.cburch.logisim.gui.generic.ZoomModel;
+import com.cburch.logisim.prefs.AppPreferences;
 import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -221,8 +222,45 @@ public class MinimapOverlay extends JPanel {
       });
     }
 
+    loadPreferences();
+    AppPreferences.getPrefs().addPreferenceChangeListener(evt -> {
+      final String key = evt.getKey();
+      if (key.equals(AppPreferences.MINIMAP_ENABLED.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_AUTO_HIDE_FIT.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_AUTO_HIDE_INACTIVE.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_SHOW_WIRES.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_MODE.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_COMPONENT_STYLE.getIdentifier())) {
+        javax.swing.SwingUtilities.invokeLater(() -> {
+          loadPreferences();
+          if (shouldShowMinimap()) {
+            wakeUp();
+          }
+          repaint();
+        });
+      }
+    });
+
     if (autoFadeOnInactivity && !java.awt.GraphicsEnvironment.isHeadless()) {
       sleepTimer.start();
+    }
+  }
+
+  private void loadPreferences() {
+    autoFadeOnInactivity = AppPreferences.MINIMAP_AUTO_HIDE_INACTIVE.getBoolean();
+    wireMode = AppPreferences.MINIMAP_SHOW_WIRES.getBoolean() ? WireMode.SHOW : WireMode.HIDE;
+    zoomMode = switch (AppPreferences.MINIMAP_MODE.get()) {
+      case AppPreferences.MINIMAP_MODE_FOLLOW -> ZoomMode.FOLLOW;
+      case AppPreferences.MINIMAP_MODE_FREE -> ZoomMode.FREE;
+      default -> ZoomMode.AUTO;
+    };
+    componentStyle = AppPreferences.MINIMAP_STYLE_ORIGINAL.equals(
+        AppPreferences.MINIMAP_COMPONENT_STYLE.get())
+        ? ComponentStyle.ORIGINAL
+        : ComponentStyle.BOX;
+    setVisible(AppPreferences.MINIMAP_ENABLED.getBoolean());
+    if (!autoFadeOnInactivity && sleepTimer.isRunning()) {
+      sleepTimer.stop();
     }
   }
 
@@ -386,6 +424,8 @@ public class MinimapOverlay extends JPanel {
   }
 
   private boolean shouldShowMinimap() {
+    if (!AppPreferences.MINIMAP_ENABLED.getBoolean()) return false;
+    if (!AppPreferences.MINIMAP_AUTO_HIDE_FIT.getBoolean()) return true;
     if (isResizing || isDraggingFrustum) return true;
     final var proj = canvas.getProject();
     if (proj == null) return false;
@@ -877,27 +917,36 @@ public class MinimapOverlay extends JPanel {
       final int x = e.getX();
       final int y = e.getY();
 
-      // 0. Component style pill click (toggles Original <-> Box)
+      // Component style pill click (toggles Original <-> Box)
       if (y >= 3 && y <= 19 && x >= compPillX && x <= compPillX + compPillW) {
         componentStyle = (componentStyle == ComponentStyle.ORIGINAL)
             ? ComponentStyle.BOX
             : ComponentStyle.ORIGINAL;
+        AppPreferences.MINIMAP_COMPONENT_STYLE.set(
+            componentStyle == ComponentStyle.ORIGINAL
+                ? AppPreferences.MINIMAP_STYLE_ORIGINAL
+                : AppPreferences.MINIMAP_STYLE_BOX);
         repaint();
         return;
       }
 
-      // 1. Wire mode pill click (cycles Auto -> Show -> Hide)
+      // Wire mode pill click (toggles Show <-> Hide)
       if (y >= 3 && y <= 19 && x >= wirePillX && x <= wirePillX + wirePillW) {
-        final var modes = WireMode.values();
-        wireMode = modes[(wireMode.ordinal() + 1) % modes.length];
+        wireMode = (wireMode == WireMode.SHOW) ? WireMode.HIDE : WireMode.SHOW;
+        AppPreferences.MINIMAP_SHOW_WIRES.set(wireMode == WireMode.SHOW);
         repaint();
         return;
       }
 
-      // 2. Zoom mode pill click (cycles Auto -> Follow -> Free)
+      // Zoom mode pill click (cycles Auto -> Follow -> Free)
       if (y >= 3 && y <= 19 && x >= modePillX && x <= modePillX + modePillW) {
         final var modes = ZoomMode.values();
         zoomMode = modes[(zoomMode.ordinal() + 1) % modes.length];
+        AppPreferences.MINIMAP_MODE.set(switch (zoomMode) {
+          case FOLLOW -> AppPreferences.MINIMAP_MODE_FOLLOW;
+          case FREE -> AppPreferences.MINIMAP_MODE_FREE;
+          case AUTO -> AppPreferences.MINIMAP_MODE_AUTO;
+        });
         repaint();
         return;
       }

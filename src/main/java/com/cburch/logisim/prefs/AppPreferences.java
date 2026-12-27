@@ -948,6 +948,33 @@ public class AppPreferences {
   public static final PrefMonitor<Boolean> NEW_INPUT_OUTPUT_SHAPES =
       create(new PrefMonitorBooleanConvert("oldIO", true));
 
+  public static final String MINIMAP_MODE_AUTO = "auto";
+  public static final String MINIMAP_MODE_FOLLOW = "follow";
+  public static final String MINIMAP_MODE_FREE = "free";
+  public static final String MINIMAP_STYLE_BOX = "box";
+  public static final String MINIMAP_STYLE_ORIGINAL = "original";
+
+  public static final PrefMonitor<Boolean> MINIMAP_ENABLED =
+      create(new PrefMonitorBoolean("minimapEnabled", true));
+  public static final PrefMonitor<Boolean> MINIMAP_AUTO_HIDE_FIT =
+      create(new PrefMonitorBoolean("minimapAutoHideFit", true));
+  public static final PrefMonitor<Boolean> MINIMAP_AUTO_HIDE_INACTIVE =
+      create(new PrefMonitorBoolean("minimapAutoHideInactive", false));
+  public static final PrefMonitor<Boolean> MINIMAP_SHOW_WIRES =
+      create(new PrefMonitorBoolean("minimapShowWires", true));
+  public static final PrefMonitor<String> MINIMAP_MODE =
+      create(
+          new PrefMonitorStringOpts(
+              "minimapMode",
+              new String[] {MINIMAP_MODE_AUTO, MINIMAP_MODE_FOLLOW, MINIMAP_MODE_FREE},
+              MINIMAP_MODE_AUTO));
+  public static final PrefMonitor<String> MINIMAP_COMPONENT_STYLE =
+      create(
+          new PrefMonitorStringOpts(
+              "minimapComponentStyle",
+              new String[] {MINIMAP_STYLE_BOX, MINIMAP_STYLE_ORIGINAL},
+              MINIMAP_STYLE_BOX));
+
   public static double getAutoScaleFactor() {
     if (System.getenv("GDK_SCALE") != null
         || System.getenv("GDK_DPI_SCALE") != null
