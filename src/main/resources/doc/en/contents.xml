@@ -234,7 +234,7 @@
 			<tocitem target="tcl_generic" text="Generic" image="icon_generic" />
 		</tocitem>
 		<tocitem target="bfh" text="BFH mega functions">
-			<tocitem target="bfh-BinairyBCD" text="Binairy to BCD" image="icon_binbcd" />
+			<tocitem target="bfh-BinairyBCD" text="Binary to BCD" image="icon_binbcd" />
 			<tocitem target="bfh-BCDsevenseg" text="BCD to seven segment" image="icon_bcdtoseven" />
 		</tocitem>
 		<tocitem target="soc" text = "SOC library">

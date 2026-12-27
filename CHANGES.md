@@ -3,8 +3,15 @@
 # Changes #
 
 * @dev (????-??-??)
-  * Fixed opening circuit files whose names or parent folders contain characters outside the
-    Windows system code page in the installed and portable Windows builds [#3281] (@KunyQi).
+  * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
+    invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
+  * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
+    `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
+    [#3311] (@AurkoDatta).
+  * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
+    name (for example a Solarized Darklaf theme): theme colors are now stored under a
+    compact preference key that stays within the Java Preferences key length limit
+    [#3297] (@wangentong50-cmyk).
   * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
     because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
@@ -14,6 +21,8 @@
   * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
   * Fixed generated FPGA HDL treating active-low latches and level-sensitive registers as active-high
     when driven by a non-gated clock [#3279] (@mvanhorn).
+  * Fixed opening circuit files whose names or parent folders contain characters outside the
+    Windows system code page in the installed and portable Windows builds [#3281] (@KunyQi).
   * Add (v)hdl support for the floating point Multiplier component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Round component (@zOnlyKroks)
