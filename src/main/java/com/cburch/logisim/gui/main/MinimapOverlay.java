@@ -122,7 +122,9 @@ public class MinimapOverlay extends JPanel {
   private int compPillW = 0;
 
   // Inactivity Sleep & Wake State
+  private boolean autoFadeOnInactivity = false;
   private final javax.swing.Timer sleepTimer;
+  private final javax.swing.Timer autoHideTimer;
   private final javax.swing.Timer fadeTimer;
   private float currentAlpha = 1.0f;
   private boolean isAsleep = false;
@@ -184,6 +186,13 @@ public class MinimapOverlay extends JPanel {
     this.sleepTimer = new javax.swing.Timer(SLEEP_DELAY_MS, e -> goToSleep());
     this.sleepTimer.setRepeats(false);
 
+    this.autoHideTimer = new javax.swing.Timer(750, e -> {
+      if (!shouldShowMinimap()) {
+        goToSleep();
+      }
+    });
+    this.autoHideTimer.setRepeats(false);
+
     this.fadeTimer = new javax.swing.Timer(25, e -> {
       currentAlpha = Math.max(0.0f, currentAlpha - 0.08f);
       if (currentAlpha <= 0.0f) {
@@ -212,7 +221,7 @@ public class MinimapOverlay extends JPanel {
       });
     }
 
-    if (!java.awt.GraphicsEnvironment.isHeadless()) {
+    if (autoFadeOnInactivity && !java.awt.GraphicsEnvironment.isHeadless()) {
       sleepTimer.start();
     }
   }
@@ -244,7 +253,7 @@ public class MinimapOverlay extends JPanel {
     isAsleep = false;
     currentAlpha = 1.0f;
     repaint();
-    if (!java.awt.GraphicsEnvironment.isHeadless()) {
+    if (autoFadeOnInactivity && !java.awt.GraphicsEnvironment.isHeadless()) {
       sleepTimer.restart();
     }
   }
@@ -377,7 +386,7 @@ public class MinimapOverlay extends JPanel {
   }
 
   private boolean shouldShowMinimap() {
-    if (isResizing) return true;
+    if (isResizing || isDraggingFrustum) return true;
     final var proj = canvas.getProject();
     if (proj == null) return false;
     final Circuit circuit = proj.getCurrentCircuit();
@@ -395,7 +404,14 @@ public class MinimapOverlay extends JPanel {
 
   @Override
   protected void paintComponent(Graphics g) {
-    if (!shouldShowMinimap() || isAsleep || currentAlpha <= 0.0f) {
+    if (!shouldShowMinimap()) {
+      if (!isAsleep && !fadeTimer.isRunning() && !autoHideTimer.isRunning()) {
+        autoHideTimer.start();
+      }
+    } else {
+      autoHideTimer.stop();
+    }
+    if (isAsleep || currentAlpha <= 0.0f) {
       return;
     }
 
