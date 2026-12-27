@@ -635,31 +635,16 @@ public class MinimapOverlay extends JPanel {
     final boolean mapXVisible = (originMapY >= mapAreaY && originMapY <= h);
     final boolean mapYVisible = (originMapX >= 1 && originMapX <= w - 2);
 
-    final Color minimapViolet = new Color(175, 95, 245);
-    final Color minimapVioletLine = new Color(175, 95, 245, 120);
+    g2.setColor(new Color(textColor.getRed(), textColor.getGreen(), textColor.getBlue(), 110));
+    g2.setStroke(new BasicStroke(1.0f));
 
-    g2.setColor(minimapVioletLine);
-    g2.setStroke(new BasicStroke(1.5f));
-
-    // Horizontal X-Axis line at Y = 0 across minimap
+    // top canvas boundary (x >= 0, y = 0)
     if (mapXVisible) {
-      g2.drawLine(1, originMapY, w - 2, originMapY);
+      g2.drawLine(Math.max(1, originMapX), originMapY, w - 2, originMapY);
     }
-    // Vertical Y-Axis line at X = 0 across minimap
+    // left canvas boundary (x = 0, y >= 0)
     if (mapYVisible) {
-      g2.drawLine(originMapX, mapAreaY, originMapX, h - 1);
-    }
-
-    // Origin (0, 0) Violet Marker
-    if (mapXVisible && mapYVisible) {
-      final int mSize = 8;
-      final int rx = originMapX - mSize / 2;
-      final int ry = originMapY - mSize / 2;
-      g2.setColor(new Color(175, 95, 245, 100));
-      g2.fillRect(rx, ry, mSize, mSize);
-      g2.setColor(minimapViolet);
-      g2.setStroke(new BasicStroke(1.5f));
-      g2.drawRect(rx, ry, mSize, mSize);
+      g2.drawLine(originMapX, Math.max(mapAreaY, originMapY), originMapX, h - 1);
     }
 
     // draw viewport frustum box
