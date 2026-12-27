@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.cburch.logisim.Main;
 import com.cburch.logisim.std.memory.MemContents;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -97,6 +99,21 @@ public class HexFileTest {
 
     assertEquals(S.get("hexFileFilterV3HexWordsAddressed"), filter.getDescription());
     assertEquals("v3.0 hex words addressed", HexFile.formatDescriptionOf(filter));
+  }
+
+  @Test
+  void invalidDigitInAddressedBytesIsReportedInsteadOfThrowing() throws IOException {
+    final var file = new File(tempDir, "invalid-digit.hex");
+    Files.writeString(file.toPath(), "v3.0 hex bytes addressed\n00: 01 02 03 0g\n");
+
+    final var wasHeadless = Main.headless;
+    Main.headless = true;
+    try {
+      // headless loading prints the warnings and reports failure
+      assertFalse(HexFile.open(MemContents.create(8, 8, false), file));
+    } finally {
+      Main.headless = wasHeadless;
+    }
   }
 
   /** Test method for {@link com.cburch.logisim.gui.hex.HexFile} */

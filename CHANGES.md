@@ -4,6 +4,11 @@
 
 * @dev (????-??-??)
   * Added header New/Open/Save, docked NORTH toolbar, and improved ToolbarButton styling [#3280] (@friendsgamingyt611-sys).
+  * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
+    invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
+  * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
+    `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
+    [#3311] (@AurkoDatta).
   * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
     name (for example a Solarized Darklaf theme): theme colors are now stored under a
     compact preference key that stays within the Java Preferences key length limit
