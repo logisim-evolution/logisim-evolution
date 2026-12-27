@@ -11,11 +11,25 @@ package com.cburch.logisim.tools;
 
 import com.cburch.logisim.data.Bounds;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
 public interface Caret {
   Bounds getBounds(Graphics g);
+
+  /** Returns the insertion caret bounds in canvas coordinates, or {@code null} if unavailable. */
+  default Rectangle getCaretBounds(Graphics g) {
+    return null;
+  }
+
+  default int getInsertPositionOffset() {
+    return 0;
+  }
+
+  default String getSelectedText() {
+    return null;
+  }
 
   // query/Graphics methods
   String getText();

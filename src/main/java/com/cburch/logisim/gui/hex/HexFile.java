@@ -1445,7 +1445,7 @@ public class HexFile {
             try {
               d = hex2int(word.charAt(j));
             } catch (NumberFormatException e) {
-              warn("Character '%s' is not a hex digit.", OutputStreamEscaper.escape(word.charAt(i)));
+              warn("Character '%s' is not a hex digit.", OutputStreamEscaper.escape(word.charAt(j)));
               continue;
             }
             if (left) bytes[bLen++] = (byte) (d << 4);

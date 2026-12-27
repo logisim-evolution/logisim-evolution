@@ -11,7 +11,6 @@ package com.cburch.logisim.gui.icons;
 
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.font.TextLayout;
 import java.awt.geom.GeneralPath;
@@ -115,12 +114,13 @@ public class FlipFlopIcon extends BaseIcon {
   }
 
   private void paintRegisterIcon(Graphics2D g2) {
-    for (var i = 2; i >= 0; i--) {
-      g2.setColor(Color.WHITE);
-      g2.fillRect(scale((i + 1) * 2), scale(4 - i * 2), scale(8), scale(12));
-      g2.setColor(Color.BLACK);
-      g2.drawRect(scale((i + 1) * 2), scale(4 - i * 2), scale(8), scale(12));
+    // Draw the exposed edges of the two rectangles behind the front one.
+    for (int x = 6, y = 0; x >= 4; x -= 2, y += 2) {
+      final int[] xs = {scale(x), scale(x), scale(x + 8), scale(x + 8), scale(x + 6)};
+      final int[] ys = {scale(y + 2), scale(y), scale(y), scale(y + 12), scale(y + 12)};
+      g2.drawPolyline(xs, ys, xs.length);
     }
+    g2.drawRect(scale(2), scale(4), scale(8), scale(12));
     final int[] xp = {scale(2), scale(5), scale(2)};
     final int[] yp = {scale(11), scale(12), scale(13)};
     g2.drawPolygon(xp, yp, 3);

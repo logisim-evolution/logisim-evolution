@@ -46,7 +46,7 @@ public final class FormulaText {
   /** True when at least one line is a complete {@code $...$} formula. */
   public static boolean containsFormula(String text) {
     if (text == null || text.isEmpty()) return false;
-    for (final var line : text.split("\\n", -1)) {
+    for (final var line : text.split("\n", -1)) {
       if (parseMath(line) != null) return true;
     }
     return false;
@@ -96,7 +96,7 @@ public final class FormulaText {
   private static BlockLayout layout(Graphics g, String text) {
     if (g == null || text == null) return null;
     final var font = g.getFont();
-    final var rawLines = text.split("\\n", -1);
+    final var rawLines = text.split("\n", -1);
     final var lines = new LineLayout[rawLines.length];
     final var leading = new TextMetrics(g, font, "Ay").leading;
     var formulaFound = false;

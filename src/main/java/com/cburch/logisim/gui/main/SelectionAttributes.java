@@ -106,6 +106,9 @@ class SelectionAttributes extends AbstractAttributeSet {
         }
       }
     }
+    if (newSel.size() > 1) {
+      attrMap.keySet().removeIf(Attribute::isSingleSelectionOnly);
+    }
     return attrMap;
   }
 

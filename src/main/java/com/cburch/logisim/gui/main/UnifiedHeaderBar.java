@@ -25,6 +25,8 @@ import com.cburch.logisim.gui.icons.symbolic.TickFullIcon;
 import com.cburch.logisim.gui.icons.symbolic.TickHalfIcon;
 import com.cburch.logisim.gui.icons.symbolic.UndoIcon;
 import com.cburch.logisim.gui.icons.symbolic.VectorBaseIcon;
+import com.cburch.logisim.gui.icons.symbolic.ZoomInIcon;
+import com.cburch.logisim.gui.icons.symbolic.ZoomOutIcon;
 import com.cburch.logisim.gui.menu.MenuSimulate;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.prefs.PrefMonitorKeyStroke;
@@ -60,8 +62,9 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JSeparator;
 import javax.swing.JSlider;
-import javax.swing.JTextField;
+import javax.swing.JSpinner;
 import javax.swing.JToggleButton;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -108,7 +111,9 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
   private JButton tickHalfButton;
   private JButton tickFullButton;
   private JButton freqButton;
+  private JButton zoomOutButton;
   private JButton zoomButton;
+  private JButton zoomInButton;
 
   public UnifiedHeaderBar(Frame frame, Project project) {
     super(null); // Custom absolute-centered layout manager
@@ -290,15 +295,34 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     simPill.add(tickFullButton);
     simPill.add(freqButton);
 
-    // Zoom popover trigger button
+    // Zoom controls container
+    JPanel zoomPill = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+    zoomPill.setOpaque(false);
+    zoomPill.putClientProperty(FlatClientProperties.STYLE,
+        "arc: 6; background: $Group.background; border: 1,1,1,1,$Component.borderColor,1,6;");
+
+    zoomOutButton = new JButton(new ZoomOutIcon(14));
+    stylePillItem(zoomOutButton);
+    zoomOutButton.setToolTipText(S.get("headerZoomOut"));
+    zoomOutButton.addActionListener(e -> stepZoom(false));
+
     zoomButton = new JButton("100%", new ChevronDownIcon());
     zoomButton.setHorizontalTextPosition(SwingConstants.LEFT);
-    zoomButton.putClientProperty(FlatClientProperties.STYLE, "arc: 6; margin: 4,10,4,8; background: $Group.background; borderWidth: 1; borderColor: $Component.borderColor;");
+    stylePillItem(zoomButton);
     zoomButton.setToolTipText(S.get("windowToolbarZoomfactor"));
     zoomButton.addActionListener(e -> showZoomMenu(zoomButton));
 
+    zoomInButton = new JButton(new ZoomInIcon(14));
+    stylePillItem(zoomInButton);
+    zoomInButton.setToolTipText(S.get("headerZoomIn"));
+    zoomInButton.addActionListener(e -> stepZoom(true));
+
+    zoomPill.add(zoomOutButton);
+    zoomPill.add(zoomButton);
+    zoomPill.add(zoomInButton);
+
     rightPanel.add(simPill);
-    rightPanel.add(zoomButton);
+    rightPanel.add(zoomPill);
     add(rightPanel);
   }
 
@@ -377,8 +401,15 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         activeZoomModel.addPropertyChangeListener(ZoomModel.ZOOM, zoomListener);
       }
     }
+    final boolean zoomEnabled = activeZoomModel != null;
+    if (zoomOutButton != null) {
+      zoomOutButton.setEnabled(zoomEnabled);
+    }
     if (zoomButton != null) {
-      zoomButton.setEnabled(activeZoomModel != null);
+      zoomButton.setEnabled(zoomEnabled);
+    }
+    if (zoomInButton != null) {
+      zoomInButton.setEnabled(zoomEnabled);
     }
     if (activeZoomModel != null) {
       setZoomText(Math.round(activeZoomModel.getZoomFactor() * 100) + "%");
@@ -494,6 +525,31 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     zoomButton.setText(text);
   }
 
+  private void stepZoom(boolean zoomIn) {
+    final var model = frame.getActiveZoomModel();
+    if (model == null) return;
+    final var zoom = model.getZoomFactor();
+    final var choices = model.getZoomOptions();
+    if (zoomIn) {
+      final var factor = zoom * 100.0 * 1.001;
+      for (final var choice : choices) {
+        if (choice > factor) {
+          model.setZoomFactor(choice / 100.0);
+          break;
+        }
+      }
+    } else {
+      final var factor = zoom * 100.0 * 0.999;
+      for (var i = choices.size() - 1; i >= 0; i--) {
+        if (choices.get(i) < factor) {
+          model.setZoomFactor(choices.get(i) / 100.0);
+          break;
+        }
+      }
+    }
+    setZoomText(Math.round(model.getZoomFactor() * 100) + "%");
+  }
+
   // ---------------------------------------------------------------------------
   // Dropdown Popups
   // ---------------------------------------------------------------------------
@@ -581,75 +637,74 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
     double curFactor =
         (frame.getActiveZoomModel() != null) ? frame.getActiveZoomModel().getZoomFactor() : 1.0;
-    int curPercent = (int) Math.round(curFactor * 100.0);
+    int curPercent = Math.min(1000, Math.max(5, (int) Math.round(curFactor * 100.0)));
 
-    JTextField percentField = new JTextField(curPercent + "%", 6);
-    percentField.setHorizontalAlignment(JTextField.RIGHT);
-    percentField.putClientProperty(FlatClientProperties.STYLE, "arc: 6;");
+    JSpinner percentSpinner = new JSpinner(new SpinnerNumberModel(curPercent, 5, 1000, 5));
+    JSpinner.NumberEditor spinnerEditor = new JSpinner.NumberEditor(percentSpinner, "#");
+    percentSpinner.setEditor(spinnerEditor);
+    percentSpinner.putClientProperty(FlatClientProperties.STYLE, "arc: 6;");
+    var percentField = spinnerEditor.getTextField();
+    percentField.setColumns(4);
+    percentField.setHorizontalAlignment(SwingConstants.RIGHT);
+
+    JLabel percentSuffix = new JLabel("%");
+    percentSuffix.putClientProperty(
+        FlatClientProperties.STYLE, "foreground: $Label.disabledForeground;");
 
     topRow.add(zoomLabel, BorderLayout.WEST);
-    topRow.add(percentField, BorderLayout.CENTER);
+    topRow.add(percentSpinner, BorderLayout.CENTER);
+    topRow.add(percentSuffix, BorderLayout.EAST);
     panel.add(topRow);
     panel.add(Box.createVerticalStrut(6));
 
     // Zoom slider: 5% to 1000%
-    JSlider slider = new JSlider(5, 1000, Math.min(1000, Math.max(5, curPercent)));
+    JSlider slider = new JSlider(5, 1000, curPercent);
     slider.putClientProperty(FlatClientProperties.STYLE, "thumbSize: 14,14;");
     panel.add(slider);
     panel.add(Box.createVerticalStrut(8));
 
-    // Connect slider & percentField
-    Runnable applyZoom = () -> {
-      String text = percentField.getText().replace("%", "").trim();
-      try {
-        double val = Double.parseDouble(text);
-        if (val >= 5 && val <= 1000) {
-          if (frame.getActiveZoomModel() != null) {
-            frame.getActiveZoomModel().setZoomFactor(val / 100.0);
-            setZoomText(String.format("%.0f%%", val));
+    // Connect slider & percentSpinner
+    java.util.function.IntConsumer syncZoom =
+        val -> {
+          if (slider.getValue() != val) {
+            slider.setValue(val);
           }
-        }
-      } catch (NumberFormatException ignored) {
-        // Keep current value
-      }
-    };
+          if (((Number) percentSpinner.getValue()).intValue() != val) {
+            percentSpinner.setValue(val);
+          }
+          final var model = frame.getActiveZoomModel();
+          if (model != null) {
+            model.setZoomFactor(val / 100.0);
+            setZoomText(val + "%");
+          }
+        };
 
-    percentField.addActionListener(e -> {
-      applyZoom.run();
-      popover.setVisible(false);
-    });
+    percentSpinner.addChangeListener(
+        e -> syncZoom.accept(((Number) percentSpinner.getValue()).intValue()));
+    slider.addChangeListener(e -> syncZoom.accept(slider.getValue()));
+    percentField.addActionListener(
+        e -> {
+          try {
+            percentSpinner.commitEdit();
+          } catch (java.text.ParseException ignored) {
+            // Keep last valid value
+          }
+          popover.setVisible(false);
+        });
 
-    slider.addChangeListener(e -> {
-      int val = slider.getValue();
-      percentField.setText(val + "%");
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(val / 100.0);
-        setZoomText(val + "%");
-      }
-    });
+    java.awt.event.MouseWheelListener wheelZoom =
+        e -> {
+          int cur = ((Number) percentSpinner.getValue()).intValue();
+          percentSpinner.setValue(Math.min(1000, Math.max(5, cur - e.getWheelRotation() * 5)));
+          e.consume();
+        };
+    percentSpinner.addMouseWheelListener(wheelZoom);
+    slider.addMouseWheelListener(wheelZoom);
 
     popover.add(panel);
     popover.add(new JSeparator());
 
     // Presets
-    addZoomPresetItem(popover, S.get("headerZoomIn"), () -> {
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(frame.getActiveZoomModel().getZoomFactor() * 1.2);
-        setZoomText(String.format("%.0f%%", frame.getActiveZoomModel().getZoomFactor() * 100.0));
-      }
-    });
-    addZoomPresetItem(popover, S.get("headerZoomOut"), () -> {
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(frame.getActiveZoomModel().getZoomFactor() / 1.2);
-        setZoomText(String.format("%.0f%%", frame.getActiveZoomModel().getZoomFactor() * 100.0));
-      }
-    });
-    addZoomPresetItem(popover, S.get("headerZoomReset"), () -> {
-      if (frame.getActiveZoomModel() != null) {
-        frame.getActiveZoomModel().setZoomFactor(1.0);
-        setZoomText("100%");
-      }
-    });
     addZoomPresetItem(popover, S.get("headerZoomFit"), () -> {
       if (frame.getZoomControl() != null) {
         frame.getZoomControl().zoomButton.doClick();
@@ -659,6 +714,12 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
       if (frame.getActiveZoomModel() != null) {
         frame.getActiveZoomModel().setZoomFactor(0.5);
         setZoomText("50%");
+      }
+    });
+    addZoomPresetItem(popover, S.get("headerZoomReset"), () -> {
+      if (frame.getActiveZoomModel() != null) {
+        frame.getActiveZoomModel().setZoomFactor(1.0);
+        setZoomText("100%");
       }
     });
     addZoomPresetItem(popover, "200%", () -> {
@@ -743,8 +804,14 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     if (freqButton != null) {
       freqButton.setToolTipText(S.get("simulateTickFreqMenu"));
     }
+    if (zoomOutButton != null) {
+      zoomOutButton.setToolTipText(S.get("headerZoomOut"));
+    }
     if (zoomButton != null) {
       zoomButton.setToolTipText(S.get("windowToolbarZoomfactor"));
+    }
+    if (zoomInButton != null) {
+      zoomInButton.setToolTipText(S.get("headerZoomIn"));
     }
   }
 

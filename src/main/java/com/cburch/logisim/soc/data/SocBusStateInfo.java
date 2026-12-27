@@ -56,7 +56,7 @@ public class SocBusStateInfo extends JDialog
   public static final int BLOCK_WIDTH = 238;
 
   public interface SocBusStateListener {
-    void fireCanged(SocBusState item);
+    void fireChanged(SocBusState item);
   }
 
   public static class SocBusState implements InstanceData, Cloneable, ComponentDataGuiProvider {
@@ -128,7 +128,7 @@ public class SocBusStateInfo extends JDialog
         }
         trace.addLast(t);
       }
-      for (SocBusStateListener l : listeners) l.fireCanged(this);
+      for (SocBusStateListener l : listeners) l.fireChanged(this);
     }
 
     public void clear() {
@@ -137,7 +137,7 @@ public class SocBusStateInfo extends JDialog
         trace.clear();
         startTraceIndex = 0;
       }
-      for (SocBusStateListener l : listeners) l.fireCanged(this);
+      for (SocBusStateListener l : listeners) l.fireChanged(this);
     }
 
     public void paint(Graphics2D g, Bounds b) {
@@ -212,7 +212,7 @@ public class SocBusStateInfo extends JDialog
     myComp = comp;
     sniffers = new ArrayList<>();
     memMap = new SocMemMapModel();
-    setTitle(S.get("SocMemMapWindowTitle") + getName());
+    setTitle(S.get("SocMemMapWindowTitle") + " " + getName());
     setLayout(new BorderLayout());
     title = new JLabel(S.get("SocMemoryMapTitle"), JLabel.CENTER);
     add(title, BorderLayout.NORTH);

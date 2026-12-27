@@ -233,20 +233,25 @@ public class SocUpMenuProvider implements ActionListener {
 
     public void showState(SocUpStateInterface data, CircuitStateHolder.HierarchyInfo csh) {
       if (parentFrame == null || data == null) return;
-      if (myStates.containsKey(data))
-        if (myStates.get(data) != null) {
-          final var frame = myStates.get(data);
+      if (myStates.containsKey(data)) {
+        final var frame = myStates.get(data);
+        if (frame != null) {
+          final var frameState = frame.getExtendedState();
+          if ((frameState & Frame.ICONIFIED) != 0) {
+            frame.setExtendedState(frameState & ~Frame.ICONIFIED);
+          }
+          frame.toFront();
           frame.setVisible(true);
-          var state = frame.getExtendedState();
-          state &= ~Frame.ICONIFIED;
-          frame.setExtendedState(state);
           return;
         }
+      }
       final var frame = new ListeningFrame(data.getProcessorType(), S.getter("SocUpMenuCpuStateWindowTitle"), csh);
       final var statePanel = data.getStatePanel();
       frame.setSize(statePanel.getSize());
       frame.setResizable(false);
       parentFrame.addWindowListener(frame);
+      frame.setLocationRelativeTo(parentFrame);
+      frame.toFront();
       frame.setVisible(true);
       frame.getContentPane().add(statePanel);
       frame.addWindowListener(data.getWindowListener());
@@ -255,43 +260,53 @@ public class SocUpMenuProvider implements ActionListener {
 
     public void showProgram(SocUpStateInterface data, CircuitStateHolder.HierarchyInfo csh, CircuitState state) {
       if (parentFrame == null || data == null) return;
-      if (myPrograms.containsKey(data))
-        if (myPrograms.get(data) != null) {
-          final var frame = myPrograms.get(data);
+      if (myPrograms.containsKey(data)) {
+        final var frame = myPrograms.get(data);
+        if (frame != null) {
+          final var frameState = frame.getExtendedState();
+          if ((frameState & Frame.ICONIFIED) != 0) {
+            frame.setExtendedState(frameState & ~Frame.ICONIFIED);
+          }
+          frame.toFront();
           frame.setVisible(true);
-          var frameState = frame.getExtendedState();
-          frameState &= ~Frame.ICONIFIED;
-          frame.setExtendedState(frameState);
           return;
         }
+      }
       final var frame = new ListeningFrame(data.getProcessorType(), S.getter("SocUpMenuCpuProgramWindowTitle"), csh);
       parentFrame.addWindowListener(frame);
       final var pan = data.getAsmWindow();
       frame.add(pan);
-      frame.setVisible(true);
       frame.pack();
+      frame.setLocationRelativeTo(parentFrame);
+      frame.toFront();
+      frame.setVisible(true);
       frame.addWindowListener(data.getWindowListener());
       myPrograms.put(data, frame);
     }
 
     public void showAsmWindow(Instance inst, SocUpStateInterface data, CircuitStateHolder.HierarchyInfo csh, CircuitState state) {
       if (parentFrame == null || data == null) return;
-      if (myAsmWindows.containsKey(data))
-        if (myAsmWindows.get(data) != null) {
-          final var frame = myAsmWindows.get(data);
+      if (myAsmWindows.containsKey(data)) {
+        final var frame = myAsmWindows.get(data);
+        if (frame != null) {
+          final var frameState = frame.getExtendedState();
+          if ((frameState & Frame.ICONIFIED) != 0) {
+            frame.setExtendedState(frameState & ~Frame.ICONIFIED);
+          }
+          frame.toFront();
           frame.setVisible(true);
-          var fstate = frame.getExtendedState();
-          fstate &= ~Frame.ICONIFIED;
-          frame.setExtendedState(fstate);
           return;
         }
+      }
       final var frame = new ListeningFrame(data.getProcessorType(), S.getter("SocUpMenuCpuAsmWindowTitle"), csh);
       parentFrame.addWindowListener(frame);
       final var assembler = data.getAssembler();
       final var pan = new AssemblerPanel(frame, assembler.getHighlightStringIdentifier(), assembler, data.getProcessorInterface(), state);
       frame.add(pan);
-      frame.setVisible(true);
       frame.pack();
+      frame.setLocationRelativeTo(parentFrame);
+      frame.toFront();
+      frame.setVisible(true);
       frame.addWindowListener(data.getWindowListener());
       myAsmWindows.put(data, frame);
     }
