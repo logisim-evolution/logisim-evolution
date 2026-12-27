@@ -20,6 +20,7 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.gui.icons.PowerOnResetIcon;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceComponent;
 import com.cburch.logisim.instance.InstanceData;
@@ -94,7 +95,7 @@ public class PowerOnReset extends InstanceFactory {
           2,
         });
     setFacingAttribute(StdAttr.FACING);
-    setIconName("por.png");
+    setIcon(new PowerOnResetIcon());
     setInstancePoker(Poker.class);
   }
 

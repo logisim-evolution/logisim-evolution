@@ -19,6 +19,7 @@ import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Location;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.gui.icons.TunnelIcon;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstanceLogger;
@@ -73,7 +74,7 @@ public class Tunnel extends InstanceFactory {
 
   public Tunnel() {
     super(_ID, S.getter("tunnelComponent"));
-    setIconName("tunnel.gif");
+    setIcon(new TunnelIcon());
     setFacingAttribute(StdAttr.FACING);
     setKeyConfigurator(new BitWidthConfigurator(StdAttr.WIDTH));
     setInstanceLogger(TunnelLogger.class);

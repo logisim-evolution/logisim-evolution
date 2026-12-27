@@ -10,7 +10,7 @@
 package com.cburch.logisim.std.io.extra;
 
 import com.cburch.logisim.gui.icons.BaseIcon;
-import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.util.ColorUtil;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -29,7 +29,7 @@ public class SwitchIcon extends BaseIcon {
 
     final var path0 = new Path2D.Double();
     path0.moveTo(scale(3.2747), scale(12.9999));
-    path0.lineTo(scale(5.6097), scale(0.6400));
+    path0.lineTo(scale(10.2796), scale(12.9999));
     path0.lineTo(scale(12.6146), scale(0.6400));
     path0.lineTo(scale(12.6146), scale(15.4718));
     path0.lineTo(scale(5.6097), scale(15.4718));
@@ -45,12 +45,10 @@ public class SwitchIcon extends BaseIcon {
     path1.lineTo(scale(10.2796), scale(12.9999));
     path1.lineTo(scale(3.2747), scale(12.9999));
     path1.closePath();
-    g2.setColor(AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(40, 40, 40) : Color.WHITE);
+    g2.setColor(ColorUtil.getComplementaryBlackWhite(currentColor));
     g2.fill(path1);
     g2.setColor(currentColor);
-    g2.setStroke(new BasicStroke(scale(1.0000f), BasicStroke.CAP_SQUARE, BasicStroke.JOIN_ROUND));
     g2.draw(path1);
-    g2.setColor(currentColor);
     g2.setStroke(new BasicStroke(scale(1.0000f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_MITER));
     g2.draw(new Line2D.Double(scale(10.2795), scale(12.9995), scale(12.6144), scale(15.4715)));
     g2.setColor(currentColor);
