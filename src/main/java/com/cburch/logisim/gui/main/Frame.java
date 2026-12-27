@@ -121,6 +121,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   private final JPanel mainPanelSuper;
   private final CardPanel mainPanel;
   private final UnifiedHeaderBar headerBar;
+  private Boolean lastUseHeaderBar = null;
   // left-side elements
   private final JTabbedPane topTab;
   private final JTabbedPane bottomTab;
@@ -831,10 +832,21 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   private void placeHeaderBar() {
+    final var useHeaderBar = AppPreferences.USE_HEADER_BAR.getBoolean();
     getContentPane().remove(headerBar);
-    if (AppPreferences.USE_HEADER_BAR.getBoolean()) {
+    if (useHeaderBar) {
       getContentPane().add(headerBar, BorderLayout.NORTH);
     }
+    zoom.setVisible(!useHeaderBar);
+    if (lastUseHeaderBar != null && lastUseHeaderBar != useHeaderBar) {
+      final int totalH = leftRegion.getHeight();
+      if (totalH > 0) {
+        final double delta = (double) zoom.getPreferredSize().height / totalH;
+        final double frac = leftRegion.getFraction() + (useHeaderBar ? delta : -delta);
+        leftRegion.setFraction(Math.max(0.1, Math.min(0.9, frac)));
+      }
+    }
+    lastUseHeaderBar = useHeaderBar;
     getContentPane().validate();
     getContentPane().repaint();
   }
