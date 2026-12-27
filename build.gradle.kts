@@ -330,6 +330,8 @@ object func {
     }
 
     if (rc != 0) {
+      // Some tools, such as mt.exe, may report errors on standard output.
+      logger.error(proc.inputStream.bufferedReader().readText().trim())
       logger.error(proc.errorStream.bufferedReader().readText().trim())
       logger.error("Command \"${params[0]}\" failed with RC ${rc}.")
       throw GradleException(exceptionMsg)
