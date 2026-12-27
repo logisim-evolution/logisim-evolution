@@ -220,8 +220,10 @@ public class MinimapOverlay extends JPanel {
           || key.equals(AppPreferences.MINIMAP_AUTO_HIDE_FIT.getIdentifier())
           || key.equals(AppPreferences.MINIMAP_AUTO_HIDE_INACTIVE.getIdentifier())
           || key.equals(AppPreferences.MINIMAP_SHOW_WIRES.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_SPOTLIGHT.getIdentifier())
           || key.equals(AppPreferences.MINIMAP_MODE.getIdentifier())
-          || key.equals(AppPreferences.MINIMAP_COMPONENT_STYLE.getIdentifier())) {
+          || key.equals(AppPreferences.MINIMAP_COMPONENT_STYLE.getIdentifier())
+          || key.equals(AppPreferences.MINIMAP_BOX_COLOR.getIdentifier())) {
         javax.swing.SwingUtilities.invokeLater(() -> {
           loadPreferences();
           if (shouldShowMinimap()) {
@@ -587,7 +589,8 @@ public class MinimapOverlay extends JPanel {
       }
       gComp.dispose();
     } else {
-      final Color solidCompColor = new Color(compColor.getRed(), compColor.getGreen(), compColor.getBlue(), 180);
+      final Color boxBase = new Color(AppPreferences.MINIMAP_BOX_COLOR.get());
+      final Color solidCompColor = new Color(boxBase.getRed(), boxBase.getGreen(), boxBase.getBlue(), 180);
       g2.setColor(solidCompColor);
       for (Component c : circuit.getNonWires()) {
         Bounds b = c.getBounds();
@@ -613,7 +616,8 @@ public class MinimapOverlay extends JPanel {
         }
         gWire.dispose();
       } else {
-        g2.setColor(new Color(compColor.getRed(), compColor.getGreen(), compColor.getBlue(), 130));
+        final Color boxBase = new Color(AppPreferences.MINIMAP_BOX_COLOR.get());
+        g2.setColor(new Color(boxBase.getRed(), boxBase.getGreen(), boxBase.getBlue(), 130));
         g2.setStroke(WIRE_STROKE);
         for (Wire wire : circuit.getWires()) {
           int x0 = (int) Math.round(baseMapX + wire.getEnd0().getX() * activeScale);
@@ -654,9 +658,24 @@ public class MinimapOverlay extends JPanel {
       lastVw = Math.max(8, (int) Math.round(vpBds.getWidth() * activeScale));
       lastVh = Math.max(8, (int) Math.round(vpBds.getHeight() * activeScale));
 
-      // Semi-transparent frustum fill
-      g2.setColor(new Color(compColor.getRed(), compColor.getGreen(), compColor.getBlue(), isDraggingFrustum ? 55 : 35));
-      g2.fillRect(lastVx, lastVy, lastVw, lastVh);
+      if (AppPreferences.MINIMAP_SPOTLIGHT.getBoolean()) {
+        // dim outside viewport rectangle (spotlight effect)
+        final int mapRight = w - 1;
+        final int mapBottom = h - 1;
+        final int clampX1 = Math.max(1, Math.min(mapRight, lastVx));
+        final int clampY1 = Math.max(TOP_BAR_HEIGHT, Math.min(mapBottom, lastVy));
+        final int clampX2 = Math.max(clampX1, Math.min(mapRight, lastVx + lastVw));
+        final int clampY2 = Math.max(clampY1, Math.min(mapBottom, lastVy + lastVh));
+        g2.setColor(new Color(0, 0, 0, 65));
+        g2.fillRect(1, TOP_BAR_HEIGHT, w - 2, clampY1 - TOP_BAR_HEIGHT);
+        g2.fillRect(1, clampY2, w - 2, mapBottom - clampY2);
+        g2.fillRect(1, clampY1, clampX1 - 1, clampY2 - clampY1);
+        g2.fillRect(clampX2, clampY1, mapRight - clampX2, clampY2 - clampY1);
+      } else {
+        // Semi-transparent frustum fill
+        g2.setColor(new Color(compColor.getRed(), compColor.getGreen(), compColor.getBlue(), isDraggingFrustum ? 55 : 35));
+        g2.fillRect(lastVx, lastVy, lastVw, lastVh);
+      }
 
       // Distinct frustum border outline
       g2.setColor(compColor);

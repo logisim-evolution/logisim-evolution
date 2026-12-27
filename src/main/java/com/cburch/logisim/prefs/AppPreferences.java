@@ -1004,6 +1004,10 @@ public class AppPreferences {
       create(new PrefMonitorBoolean("minimapAutoHideInactive", false));
   public static final PrefMonitor<Boolean> MINIMAP_SHOW_WIRES =
       create(new PrefMonitorBoolean("minimapShowWires", true));
+  public static final PrefMonitor<Boolean> MINIMAP_SPOTLIGHT =
+      create(new PrefMonitorBoolean("minimapSpotlight", true));
+  public static final PrefMonitor<Integer> MINIMAP_BOX_COLOR =
+      create(new PrefMonitorInt("minimapBoxColor", 0x0078D7));
   public static final PrefMonitor<String> MINIMAP_MODE =
       create(
           new PrefMonitorStringOpts(
