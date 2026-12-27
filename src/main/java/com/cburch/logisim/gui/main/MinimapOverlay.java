@@ -15,9 +15,7 @@ import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
-import com.cburch.logisim.comp.EndData;
 import com.cburch.logisim.data.Bounds;
-import com.cburch.logisim.data.Location;
 import com.cburch.logisim.gui.generic.CanvasPane;
 import com.cburch.logisim.gui.generic.ZoomModel;
 import com.cburch.logisim.prefs.AppPreferences;
@@ -35,7 +33,6 @@ import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.util.HashSet;
 import javax.swing.JPanel;
 import javax.swing.UIManager;
 
@@ -58,7 +55,6 @@ public class MinimapOverlay extends JPanel {
 
   private static final int TOP_BAR_HEIGHT = 22;
   private static final int PADDING = 10;
-  private static final int THUMB_RES = 360;
   private static final int RESIZE_CORNER_SIZE = 22;
   private static final int SLEEP_DELAY_MS = 2500;
   private static final BasicStroke WIRE_STROKE = new BasicStroke(1.0f);
@@ -145,17 +141,12 @@ public class MinimapOverlay extends JPanel {
   private long cachedCircuitVersion = -1;
   private Bounds cachedCircuitBounds = null;
 
-  // Cached bounding box of distinct components connected to each other with >= 1 wire
-  private Bounds cachedConnectedBounds = null;
-  private long cachedConnectedVersion = -1;
-
   // Active world-to-minimap projection
   private double currentScale = 1.0;
   private double currentMinX = -500;
   private double currentMinY = -500;
   private double currentOffsetX = PADDING;
   private double currentOffsetY = PADDING + TOP_BAR_HEIGHT;
-  private boolean isLocalFocus = false;
 
   // Frustum screen geometry in minimap space (from last paint)
   private int lastVx = 0;
@@ -264,9 +255,7 @@ public class MinimapOverlay extends JPanel {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Inactivity Sleep & Wake Lifecycle
-  // ---------------------------------------------------------------------------
+  // inactivity sleep and wake lifecycle
 
   public boolean isAsleep() {
     return isAsleep;
@@ -296,30 +285,10 @@ public class MinimapOverlay extends JPanel {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Minimap Freeform Drag Resizing & Discrete Step Fallbacks
-  // ---------------------------------------------------------------------------
+  // minimap resizing
 
   public boolean canShrink() {
     return getPreferredSize().width > MIN_WIDTH;
-  }
-
-  public boolean canEnlarge() {
-    return getPreferredSize().width < MAX_WIDTH;
-  }
-
-  public void shrinkMinimap() {
-    if (canShrink()) {
-      if (currentSizeIndex > 0) currentSizeIndex--;
-      applyDimensions(PRESET_WIDTHS[currentSizeIndex], PRESET_HEIGHTS[currentSizeIndex]);
-    }
-  }
-
-  public void enlargeMinimap() {
-    if (canEnlarge()) {
-      if (currentSizeIndex < PRESET_WIDTHS.length - 1) currentSizeIndex++;
-      applyDimensions(PRESET_WIDTHS[currentSizeIndex], PRESET_HEIGHTS[currentSizeIndex]);
-    }
   }
 
   public int getCurrentSizeIndex() {
@@ -351,76 +320,8 @@ public class MinimapOverlay extends JPanel {
     repaint();
   }
 
-  private void applyMinimapSize() {
-    applyDimensions(PRESET_WIDTHS[currentSizeIndex], PRESET_HEIGHTS[currentSizeIndex]);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Connected Components Bounding Box Calculation
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Computes the bounding box covering all distinct components connected to each other
-   * with at least 1 wire (and the wires between them).
-   */
   private static long getCircuitVersion(Circuit circuit) {
     return circuit.getNonWires().size() * 31L + circuit.getWires().size();
-  }
-
-  public Bounds getConnectedComponentsBounds(Circuit circuit) {
-    if (getCircuitVersion(circuit) == cachedConnectedVersion && cachedConnectedBounds != null) {
-      return cachedConnectedBounds;
-    }
-
-    final var wires = circuit.getWires();
-    if (wires.isEmpty()) {
-      cachedConnectedBounds = circuit.getBounds();
-      cachedConnectedVersion = getCircuitVersion(circuit);
-      return cachedConnectedBounds;
-    }
-
-    final var wirePoints = new HashSet<Location>();
-    int minWireX = Integer.MAX_VALUE, maxWireX = Integer.MIN_VALUE;
-    int minWireY = Integer.MAX_VALUE, maxWireY = Integer.MIN_VALUE;
-
-    for (Wire w : wires) {
-      final var p0 = w.getEnd0();
-      final var p1 = w.getEnd1();
-      wirePoints.add(p0);
-      wirePoints.add(p1);
-      if (p0.getX() < minWireX) minWireX = p0.getX();
-      if (p1.getX() < minWireX) minWireX = p1.getX();
-      if (p0.getX() > maxWireX) maxWireX = p0.getX();
-      if (p1.getX() > maxWireX) maxWireX = p1.getX();
-      if (p0.getY() < minWireY) minWireY = p0.getY();
-      if (p1.getY() < minWireY) minWireY = p1.getY();
-      if (p0.getY() > maxWireY) maxWireY = p0.getY();
-      if (p1.getY() > maxWireY) maxWireY = p1.getY();
-    }
-
-    int minX = minWireX, maxX = maxWireX;
-    int minY = minWireY, maxY = maxWireY;
-
-    for (Component c : circuit.getNonWires()) {
-      boolean connected = false;
-      for (EndData end : c.getEnds()) {
-        if (end != null && wirePoints.contains(end.getLocation())) {
-          connected = true;
-          break;
-        }
-      }
-      if (connected) {
-        Bounds b = c.getBounds();
-        if (b.getX() < minX) minX = b.getX();
-        if (b.getX() + b.getWidth() > maxX) maxX = b.getX() + b.getWidth();
-        if (b.getY() < minY) minY = b.getY();
-        if (b.getY() + b.getHeight() > maxY) maxY = b.getY() + b.getHeight();
-      }
-    }
-
-    cachedConnectedBounds = Bounds.create(minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
-    cachedConnectedVersion = getCircuitVersion(circuit);
-    return cachedConnectedBounds;
   }
 
   private boolean shouldShowMinimap() {
@@ -468,7 +369,7 @@ public class MinimapOverlay extends JPanel {
     final int w = getWidth();
     final int h = getHeight();
 
-    // 1. Semi-transparent background panel
+    // semi-transparent background panel
     Color bg = UIManager.getColor("Panel.background");
     if (bg == null) bg = new Color(30, 30, 30);
     g2.setColor(new Color(bg.getRed(), bg.getGreen(), bg.getBlue(), 220));
@@ -480,7 +381,7 @@ public class MinimapOverlay extends JPanel {
     g2.setColor(border);
     g2.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
 
-    // 2. Top HUD Bar (Title, Zoom %)
+    // top HUD bar
     Color headerBg = new Color(bg.getRed() > 100 ? bg.getRed() - 20 : bg.getRed() + 20,
                                bg.getGreen() > 100 ? bg.getGreen() - 20 : bg.getGreen() + 20,
                                bg.getBlue() > 100 ? bg.getBlue() - 20 : bg.getBlue() + 20, 190);
@@ -603,7 +504,7 @@ public class MinimapOverlay extends JPanel {
     final int mapAreaY = TOP_BAR_HEIGHT;
     final int mapAreaH = h - TOP_BAR_HEIGHT;
 
-    // 4. Compute adaptive minimap world projection
+    // compute adaptive minimap world projection
     if (!isDraggingFrustum) {
       final double availW = Math.max(10.0, w - 2 * PADDING);
       final double availH = Math.max(10.0, mapAreaH - 2 * PADDING);
@@ -621,7 +522,7 @@ public class MinimapOverlay extends JPanel {
       final double maxLocalSpanX = vpBds.getWidth() * (availW / minFrustumW);
       final double maxLocalSpanY = vpBds.getHeight() * (availH / minFrustumH);
 
-      isLocalFocus = switch (zoomMode) {
+      final boolean isLocalFocus = switch (zoomMode) {
         case FOLLOW -> true;
         case FREE -> false;
         case AUTO -> maxLocalSpanX < macroSpanX || maxLocalSpanY < macroSpanY;
@@ -675,7 +576,7 @@ public class MinimapOverlay extends JPanel {
     final double baseMapX = activeOffX - activeMinX * activeScale;
     final double baseMapY = activeOffY - activeMinY * activeScale;
 
-    // 6. Draw Components
+    // draw components
     if (componentStyle == ComponentStyle.ORIGINAL) {
       final var gComp = (Graphics2D) g2.create();
       gComp.translate(baseMapX, baseMapY);
@@ -700,7 +601,7 @@ public class MinimapOverlay extends JPanel {
       }
     }
 
-    // 7. Draw Wires (enabled whenever view space <= connected components bounds)
+    // draw wires
     if (showWires) {
       if (componentStyle == ComponentStyle.ORIGINAL) {
         final var gWire = (Graphics2D) g2.create();
@@ -761,7 +662,7 @@ public class MinimapOverlay extends JPanel {
       g2.drawRect(rx, ry, mSize, mSize);
     }
 
-    // 8. Draw Viewport Frustum Box (Clean rectangle)
+    // draw viewport frustum box
     if (canvasPane != null && vpBds != null) {
       lastVx = (int) Math.round(activeOffX + (vpBds.getX() - activeMinX) * activeScale);
       lastVy = (int) Math.round(activeOffY + (vpBds.getY() - activeMinY) * activeScale);
@@ -951,7 +852,7 @@ public class MinimapOverlay extends JPanel {
         return;
       }
 
-      // 3. Top-Left Extender Selection to freely drag resize minimap
+      // top-left corner drag to resize minimap
       if (x >= 0 && x <= RESIZE_CORNER_SIZE && y >= 0 && y <= RESIZE_CORNER_SIZE) {
         isResizing = true;
         resizeStartScreenX = e.getXOnScreen();
@@ -962,13 +863,13 @@ public class MinimapOverlay extends JPanel {
         return;
       }
 
-      // 2. Double click to zoom to fit applies strictly to the map area
+      // double-click resets zoom within the map area
       if (e.getClickCount() == 2) {
         if (zoomModel != null) zoomModel.setZoomFactor(1.0);
         return;
       }
 
-      // 3. Pan Drag (Click or drag anywhere on the minimap centers on that point)
+      // click or drag anywhere on the minimap to pan viewport
       isDraggingFrustum = true;
       dragScale = currentScale;
       dragMinX = currentMinX;
