@@ -449,4 +449,20 @@ public class TestVectorTest {
     assertTrue(message.contains("dataWrite[8]"), "Error should include column name in suggestion");
     assertTrue(message.contains("Remember that 0b means binary and each binary digit is 1 bit"), "Error should include column name in suggestion");
   }
+
+  @Test
+  public void testUnknownDigitsAreKeptInA64BitColumn() throws IOException {
+    File testFile = new File(tempDir, "unknown64.txt");
+    try (FileWriter writer = new FileWriter(testFile)) {
+      writer.write("A[64] B[32]\n");
+      writer.write("0x0000_0000_0000_00xx 0x0000_00xx\n");
+    }
+
+    TestVector vector = new TestVector(testFile);
+    Value[] row = vector.data.get(0);
+    for (int bit = 0; bit < 8; bit++) {
+      assertEquals(Value.UNKNOWN, row[1].get(bit), "32-bit column, bit " + bit);
+      assertEquals(Value.UNKNOWN, row[0].get(bit), "64-bit column, bit " + bit);
+    }
+  }
 }

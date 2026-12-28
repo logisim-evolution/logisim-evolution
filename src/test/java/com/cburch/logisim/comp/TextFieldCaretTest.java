@@ -16,6 +16,7 @@ import java.awt.Canvas;
 import java.awt.Component;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -144,6 +145,29 @@ class TextFieldCaretTest {
     caret.keyPressed(keyPressed(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK));
 
     assertEquals("ab", caret.getText());
+  }
+
+  @Test
+  void insertPositionTracksCaretAfterMoving() {
+    final var caret = caret("abc", 1);
+
+    caret.keyPressed(keyPressed(KeyEvent.VK_RIGHT, 0));
+
+    assertEquals(2, caret.getInsertPositionOffset());
+  }
+
+  @Test
+  void caretBoundsExposeTheInsertionPoint() {
+    final var caret = caret("abc", 1);
+    final var graphics = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB).createGraphics();
+    try {
+      final var bounds = caret.getCaretBounds(graphics);
+
+      assertEquals(1, bounds.width);
+      org.junit.jupiter.api.Assertions.assertTrue(bounds.height > 0);
+    } finally {
+      graphics.dispose();
+    }
   }
 
   @Test

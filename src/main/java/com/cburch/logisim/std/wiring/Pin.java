@@ -58,6 +58,8 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowEvent;
 import java.awt.font.TextLayout;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
 import java.math.BigInteger;
 import java.util.Locale;
 import javax.swing.BorderFactory;
@@ -1116,76 +1118,69 @@ public class Pin extends InstanceFactory {
 
   @Override
   public void paintIcon(InstancePainter painter) {
-    PinAttributes attrs = (PinAttributes) painter.getAttributeSet();
-    Direction dir = attrs.facing;
-    boolean output = attrs.isOutput();
-    Graphics2D g = (Graphics2D) painter.getGraphics();
-    int iconSize = AppPreferences.getIconSize();
+    final var attrs = (PinAttributes) painter.getAttributeSet();
+    final var facing = attrs.facing;
+    final boolean output = attrs.isOutput();
+    final boolean arrow = attrs.getValue(ProbeAttributes.PROBEAPPEARANCE)
+        == ProbeAttributes.APPEAR_EVOLUTION_NEW;
+    final var width = attrs.getValue(StdAttr.WIDTH);
+    final var g = (Graphics2D) painter.getGraphics().create();
+    final double center = AppPreferences.getScaled(8.0);
+    final double rotation = -facing.toRadians();
+    final var transform = g.getTransform();
     GraphicsUtil.switchToWidth(g, AppPreferences.getScaled(1));
-    BitWidth w = attrs.getValue(StdAttr.WIDTH);
-    int pinSize = iconSize >> 2;
-    final var baseColor = g.getColor();
-    if (attrs.getValue(ProbeAttributes.PROBEAPPEARANCE) == ProbeAttributes.APPEAR_EVOLUTION_NEW) {
-      int arrowHeight = (10 * iconSize) >> 4;
-      int yoff = (3 * iconSize) >> 4;
-      int xoff = output ? pinSize : 0;
-      int[] yPoints =
-          new int[] {yoff, yoff, yoff + (arrowHeight >> 1), yoff + arrowHeight, yoff + arrowHeight};
-      int[] xPoints =
-          new int[] {
-            xoff,
-            xoff + iconSize - (pinSize << 1),
-            xoff + iconSize - pinSize,
-            xoff + iconSize - (pinSize << 1),
-            xoff
-          };
-      g.setColor(baseColor);
-      g.drawPolygon(xPoints, yPoints, xPoints.length);
+    g.rotate(rotation, center, center);
+
+    double labelOffset = 0;
+    if (arrow) {
+      final int left = output ? 4 : 1;
+      final int tip = output ? 15 : 12;
+      final int midY = AppPreferences.getScaled(8);
+      final int topY = AppPreferences.getScaled(3);
+      final int bottomY = AppPreferences.getScaled(13);
+      final int leftX = AppPreferences.getScaled(left);
+      final int tipX = AppPreferences.getScaled(tip);
+      final int shoulderX = AppPreferences.getScaled(tip - 4);
+      g.drawPolygon(
+          new int[] {leftX, shoulderX, tipX, shoulderX, leftX},
+          new int[] {topY, topY, midY, bottomY, bottomY}, 5);
       g.setColor(Value.TRUE.getColor());
       GraphicsUtil.switchToWidth(g, AppPreferences.getScaled(2));
-      if (output)
-        g.drawLine(0, yoff + (arrowHeight >> 1), pinSize, yoff + (arrowHeight >> 1));
-      else
-        g.drawLine(iconSize - pinSize, yoff + (arrowHeight >> 1), iconSize, yoff + (arrowHeight >> 1));
-    } else {
-      int iconOffset = AppPreferences.getScaled(4);
-      int boxWidth = iconSize - (iconOffset << 1);
-      int pinWidth = AppPreferences.getScaled(3);
-      int pinx = iconOffset + boxWidth;
-      int piny = iconOffset + (boxWidth >> 1) - (pinWidth >> 1);
-      if (dir == Direction.WEST) {
-        pinx = iconOffset - pinWidth;
-      } else if (dir == Direction.NORTH) {
-        pinx = iconOffset + (boxWidth >> 1) - (pinWidth >> 1);
-        piny = iconOffset - pinWidth;
-      } else if (dir == Direction.SOUTH) {
-        pinx = iconOffset + (boxWidth >> 1) - (pinWidth >> 1);
-        piny = iconOffset + boxWidth;
-      }
-      g.setColor(baseColor);
       if (output) {
-        g.drawOval(iconOffset, iconOffset, boxWidth, boxWidth);
+        g.drawLine(AppPreferences.getScaled(1), midY, leftX, midY);
       } else {
-        g.drawRect(iconOffset, iconOffset, boxWidth, boxWidth);
+        g.drawLine(tipX, midY, AppPreferences.getScaled(15), midY);
+      }
+      labelOffset = AppPreferences.getScaled(output ? 0.5 : -2.0);
+    } else {
+      final double edge = AppPreferences.getScaled(3.0);
+      final double size = AppPreferences.getScaled(10.0);
+      if (output) {
+        g.draw(new Ellipse2D.Double(edge, edge, size, size));
+      } else {
+        g.draw(new Rectangle2D.Double(edge, edge, size, size));
       }
       g.setColor(Value.TRUE.getColor());
-      g.fillOval(iconOffset + (boxWidth >> 2), iconOffset + (boxWidth >> 3), boxWidth >> 1, (3 * boxWidth) >> 2);
-      g.fillOval(pinx, piny, pinWidth, pinWidth);
+      final double radius = AppPreferences.getScaled(1.5);
+      if (width.equals(BitWidth.ONE)) {
+        g.fill(new Ellipse2D.Double(center - radius, center - radius, 2 * radius, 2 * radius));
+      }
+      g.fill(new Ellipse2D.Double(edge + size - radius, center - radius, 2 * radius, 2 * radius));
     }
-    if (!w.equals(BitWidth.ONE)) {
+
+    if (!width.equals(BitWidth.ONE)) {
+      g.setTransform(transform);
       g.setColor(ICON_WIDTH_COLOR);
-      g.setFont(ICON_WIDTH_FONT);
-      TextLayout bw = new TextLayout(Integer.toString(w.getWidth()), ICON_WIDTH_FONT, g.getFontRenderContext());
-      float xpos = (float) AppPreferences.getIconSize() / 2 - (float) bw.getBounds().getCenterX();
-      float ypos = (float) AppPreferences.getIconSize() / 2 - (float) bw.getBounds().getCenterY();
-      if (attrs.getValue(ProbeAttributes.PROBEAPPEARANCE) == ProbeAttributes.APPEAR_EVOLUTION_NEW)
-        if (output)
-          xpos = pinSize + (iconSize - pinSize) / 2 - (float) bw.getBounds().getCenterX();
-        else
-          xpos = (iconSize - pinSize) / 2 - (float) bw.getBounds().getCenterX();
-      bw.draw(g, xpos, ypos);
-      g.setColor(baseColor);
+      final var label = new TextLayout(
+          Integer.toString(width.getWidth()),
+          ICON_WIDTH_FONT.deriveFont(AppPreferences.getScaled((float) ICON_WIDTH_FONT.getSize())),
+          g.getFontRenderContext());
+      final double x = center + labelOffset * Math.cos(rotation);
+      final double y = center + labelOffset * Math.sin(rotation);
+      label.draw(g, (float) (x - label.getBounds().getCenterX()),
+          (float) (y - label.getBounds().getCenterY()));
     }
+    g.dispose();
   }
 
   @Override

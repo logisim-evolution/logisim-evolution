@@ -438,8 +438,8 @@ public class AbstractHdlGeneratorFactory implements HdlGeneratorFactory {
           } else {
             result.put(myPorts.getTickName(port), Hdl.oneBit());
             if (!gatedClock) {
-              final var clockIndex = activeLow ? ClockHdlGeneratorFactory.INVERTED_DERIVED_CLOCK_INDEX : ClockHdlGeneratorFactory.DERIVED_CLOCK_INDEX;
-              result.put(HdlPorts.CLOCK, LineBuffer.formatHdl("{{1}}{{<}}{{2}}{{>}}", clockNetName, clockIndex));
+              result.put(HdlPorts.CLOCK, LineBuffer
+                  .formatHdl("{{1}}{{<}}{{2}}{{>}}", clockNetName, ClockHdlGeneratorFactory.DERIVED_CLOCK_INDEX));
             } else {
               result.put(HdlPorts.CLOCK, Hdl.getNetName(componentInfo, compPinId, true, nets));
             }

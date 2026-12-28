@@ -3,6 +3,42 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
+    (@inj-src).
+  * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).
+  * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
+    invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
+  * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
+    `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
+    [#3311] (@AurkoDatta).
+  * Fixed startup failing with "Key too long" when the selected LookAndFeel has a long
+    name (for example a Solarized Darklaf theme): theme colors are now stored under a
+    compact preference key that stays within the Java Preferences key length limit
+    [#3297] (@wangentong50-cmyk).
+  * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
+    because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
+  * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no
+    longer makes the canvas measure the whole circuit and repaint it unthrottled every 10 ms, and it
+    stops after a reset or when the clock is removed. Labels are also split into lines without
+    compiling a regular expression on every repaint [#3169] (@KunyQi).
+  * Added Unified Header Bar Zoom In / Zoom Out pill buttons, spinner input, and mouse-wheel zoom support [#3277](@friendsgamingyt611-sys).
+  * Fixed generated FPGA HDL treating active-low latches and level-sensitive registers as active-high
+    when driven by a non-gated clock [#3279] (@mvanhorn).
+  * Add (v)hdl support for the floating point Multiplier component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Negator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Round component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point SquareRoot component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Subtractor component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point FP to FP component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point FP to Int component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point MinMax component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Logarithm component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Int to FP component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Exponentiator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Divider component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Comparator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Classificator component (@zOnlyKroks)
+  * Add (v)hdl support for the floating point Adder component (@zOnlyKroks)
   * Fixed Unified Header Bar listener leaks, appearance zoom sync, and VHDL control states [#3264](@friendsgamingyt611-sys).
   * Fixed SVG export of non-circular arcs by using the ellipse rotation [#3248] (@qq2514568380).
   * Added the missing Spanish translation for the simulation preset selector (@TehmKench).
@@ -10,6 +46,7 @@
   * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
     as a change, which cleared the VGA display [#3249] (@AbiXnash).
   * Added English reference pages and help entries for the BFH mega functions library [#34].
+  * Fixed component icons that don't follow `component icon color` setting [#3270] (@juli-99).
 
 * v5.1.0 (2026-11-26)
   * Fixed multi-bit buses turning black with dark themes when selecting simulation color presets,
@@ -31,6 +68,7 @@
   * Fixed the file browser reopening in the Windows Recent Items folder after creating a folder there
     [#3211] (@LachlanMayes).
   * Added a `--load-lib` command line option to load JAR and Logisim libraries at startup [#2966] (@DhruviiPatell).
+  * Add (v)hdl support for the floating point Trigonometry component (@zOnlyKroks)
   * Add (v)hdl support for the floating point Absolute component (@zOnlyKroks)
   * Drew the internal logic diagram of TTL 74123 (@Vadimatorik).
   * Drew the internal logic diagram of TTL 7476 (@Vadimatorik).

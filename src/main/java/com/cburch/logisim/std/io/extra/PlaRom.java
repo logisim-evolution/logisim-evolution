@@ -53,60 +53,59 @@ public class PlaRom extends InstanceFactory {
    */
   public static final String _ID = "PlaRom";
 
-  private static class ContentsAttribute extends Attribute<String> {
-    private InstanceState state = null;
-    private Instance instance = null;
-    private CircuitState circ = null;
-
-    private ContentsAttribute() {
-      super("Contents", S.getter("romContentsAttr"));
-    }
-
-    @Override
-    public java.awt.Component getCellEditor(Window source, String value) {
-      final var proj = source instanceof Frame ? ((Frame) source).getProject() : null;
-      Instance instance = null;
-      if (proj != null && proj.getCircuitState() != null) {
-        for (final var comp : proj.getSelection().getComponents()) {
-          if (comp.getFactory() instanceof PlaRom) {
-            instance = Instance.getInstanceFor(comp);
-            break;
-          }
+  // Attribute for actual contents
+  private static final Attribute<String> CONTENTS_ATTR =
+      new Attribute<>("Contents", S.getter("romContentsAttr")) {
+        @Override
+        public String parse(String value) {
+          return value;
         }
-      }
-      if (instance == null) return new ContentsCell(null);
-      final var data = getPlaRomData(instance, proj.getCircuitState());
-      final var ret = new ContentsCell(data);
-      ret.mouseClicked(null);
-      if (!data.getSavedData().equals(instance.getAttributeValue(CONTENTS_ATTR))) {
-        instance.fireInvalidated();
-        instance.getAttributeSet().setValue(CONTENTS_ATTR, data.getSavedData());
-        proj.getLogisimFile().setDirty(true);
-      }
-      return ret;
-    }
 
-    @Override
-    public String parse(String value) {
-      return value;
-    }
+        @Override
+        public boolean isHidden() {
+          return true;
+        }
+      };
 
-    // i don't know other ways to do this, I'll try to change this when I'll know
-    // better Burch's code
-    void setData(Instance instance, CircuitState circ) {
-      if (!instance.equals(this.instance)) this.instance = instance;
-      if (!circ.equals(this.circ)) this.circ = circ;
-    }
+  // Attribute for editing contents
+  private static final Attribute<Instance> EDIT_CONTENTS =
+      new Attribute<>("EditContents", S.getter("romContentsAttr")) {
+        @Override
+        public java.awt.Component getCellEditor(Window source, Instance instance) {
+          final var proj = source instanceof Frame ? ((Frame) source).getProject() : null;
+          if (instance == null || proj == null || proj.getCircuitState() == null) {
+            return new ContentsCell(null);
+          }
+          final var data = getPlaRomData(instance, proj.getCircuitState());
+          final var ret = new ContentsCell(data);
+          ret.mouseClicked(null);
+          if (!data.getSavedData().equals(instance.getAttributeValue(CONTENTS_ATTR))) {
+            instance.fireInvalidated();
+            instance.getAttributeSet().setValue(CONTENTS_ATTR, data.getSavedData());
+            proj.getLogisimFile().setDirty(true);
+          }
+          return ret;
+        }
 
-    void setData(InstanceState state) {
-      if (!state.equals(this.state)) this.state = state;
-    }
+        @Override
+        public Instance parse(String value) {
+          return null;
+        }
 
-    @Override
-    public String toDisplayString(String value) {
-      return S.get("romContentsValue");
-    }
-  }
+        @Override
+        public boolean isToSave() {
+          return false;
+        }
+
+        @Override
+        public String toDisplayString(Instance value) {
+          return value == null ? S.get("romPlaceToEdit") : S.get("romContentsValue");
+        }
+
+        @Override public boolean isSingleSelectionOnly() {
+          return true;
+        }
+      };
 
   public static class ContentsCell extends JLabel implements BaseMouseListenerContract {
     /** */
@@ -115,7 +114,7 @@ public class PlaRom extends InstanceFactory {
     private final PlaRomData data;
 
     ContentsCell(PlaRomData data) {
-      super(S.get("romContentsValue"));
+      super(data == null ? S.get("romPlaceToEdit") : S.get("romContentsValue"));
       this.data = data;
       addMouseListener(this);
     }
@@ -199,8 +198,6 @@ public class PlaRom extends InstanceFactory {
   private static final Attribute<Integer> ATTR_OUTPUTS =
       Attributes.forIntegerRange("outputs", S.getter("plaBitWidthOut"), 1, 32);
 
-  private static final ContentsAttribute CONTENTS_ATTR = new ContentsAttribute();
-
   public static PlaRomData getPlaRomData(Instance instance, CircuitState state) {
     byte inputs = instance.getAttributeValue(ATTR_INPUTS).byteValue();
     byte outputs = instance.getAttributeValue(ATTR_OUTPUTS).byteValue();
@@ -222,7 +219,6 @@ public class PlaRom extends InstanceFactory {
       // access PlaRomData object from instanceAttributeChanged method
       instance.getAttributeSet().setValue(CONTENTS_ATTR, ret.getSavedData());
     }
-    CONTENTS_ATTR.setData(instance, state);
     return ret;
   }
 
@@ -247,7 +243,6 @@ public class PlaRom extends InstanceFactory {
       // access PlaRomData object from instanceAttributeChanged method
       state.getAttributeSet().setValue(CONTENTS_ATTR, ret.getSavedData());
     }
-    CONTENTS_ATTR.setData(state);
     return ret;
   }
 
@@ -263,9 +258,10 @@ public class PlaRom extends InstanceFactory {
           StdAttr.LABEL_FONT,
           StdAttr.LABEL_VISIBILITY,
           CONTENTS_ATTR,
+          EDIT_CONTENTS,
           Mem.ATTR_SELECTION
         },
-        new Object[] {4, 4, 4, "", StdAttr.DEFAULT_LABEL_FONT, true, "", Mem.SEL_LOW});
+        new Object[] {4, 4, 4, "", StdAttr.DEFAULT_LABEL_FONT, true, "", null, Mem.SEL_LOW});
     setOffsetBounds(Bounds.create(0, -30, 60, 60));
     setInstanceLogger(Logger.class);
   }
@@ -274,6 +270,7 @@ public class PlaRom extends InstanceFactory {
   protected void configureNewInstance(Instance instance) {
     Bounds bds = instance.getBounds();
     instance.addAttributeListener();
+    instance.getAttributeSet().setValue(EDIT_CONTENTS, instance);
     updateports(instance);
     instance.setTextField(
         StdAttr.LABEL,

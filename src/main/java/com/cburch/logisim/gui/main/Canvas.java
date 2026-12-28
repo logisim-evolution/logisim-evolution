@@ -44,6 +44,7 @@ import com.cburch.logisim.tools.AddTool;
 import com.cburch.logisim.tools.EditTool;
 import com.cburch.logisim.tools.Library;
 import com.cburch.logisim.tools.PokeTool;
+import com.cburch.logisim.tools.TextTool;
 import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.tools.ToolTipMaker;
 import com.cburch.logisim.util.GraphicsUtil;
@@ -68,9 +69,13 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
+import java.awt.font.TextHitInfo;
 import java.awt.geom.Point2D;
+import java.awt.im.InputMethodRequests;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.text.AttributedCharacterIterator;
+import java.text.AttributedString;
 import java.util.List;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -80,7 +85,8 @@ import javax.swing.Timer;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
-public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents, AdjustmentListener {
+public class Canvas extends JPanel
+    implements LocaleListener, CanvasPaneContents, AdjustmentListener, InputMethodRequests {
 
   public static final byte ZOOM_BUTTON_SIZE = 52;
   public static final byte ZOOM_BUTTON_MARGIN = 30;
@@ -141,6 +147,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
     // font size scales with OS display scaling on some OSes (not Windows)
     // so force a fixed font size, without forcing a whole font
     this.setFont(this.getFont().deriveFont(FONT_SIZE));
+    enableInputMethods(true);
 
     setBackground(new Color(AppPreferences.CANVAS_BG_COLOR.get()));
     addMouseListener(myListener);
@@ -162,6 +169,77 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
     AppPreferences.SHOW_TICK_RATE.addPropertyChangeListener(myListener);
     AppPreferences.CANVAS_BG_COLOR.addPropertyChangeListener(myListener);
     loadOptions(options);
+  }
+
+  @Override
+  public Rectangle getTextLocation(TextHitInfo offset) {
+    final var caret = getActiveTextCaret();
+    final var graphics = getGraphics();
+    final Rectangle bounds;
+    try {
+      bounds = caret == null ? null : caret.getCaretBounds(graphics);
+    } finally {
+      if (graphics != null) graphics.dispose();
+    }
+    final var location = isShowing() ? getLocationOnScreen() : new Point(0, 0);
+    if (bounds == null) {
+      return new Rectangle(
+          location.x, location.y, 1, getFontMetrics(getFont()).getHeight());
+    }
+    final var zoom = getZoomFactor();
+    return new Rectangle(
+        location.x + (int) Math.round(bounds.x * zoom),
+        location.y + (int) Math.round(bounds.y * zoom),
+        Math.max(1, (int) Math.ceil(bounds.width * zoom)),
+        Math.max(1, (int) Math.ceil(bounds.height * zoom)));
+  }
+
+  @Override
+  public TextHitInfo getLocationOffset(int x, int y) {
+    return null;
+  }
+
+  @Override
+  public int getInsertPositionOffset() {
+    return getActiveTextCaret() == null ? 0 : getActiveTextCaret().getInsertPositionOffset();
+  }
+
+  @Override
+  public AttributedCharacterIterator getCommittedText(
+      int beginIndex, int endIndex, AttributedCharacterIterator.Attribute[] attributes) {
+    final var text = getActiveTextCaret() == null ? "" : getActiveTextCaret().getCaretText();
+    if (beginIndex < 0 || endIndex < beginIndex || endIndex > text.length()) {
+      throw new IllegalArgumentException("invalid committed-text range");
+    }
+    return new AttributedString(text.substring(beginIndex, endIndex)).getIterator();
+  }
+
+  @Override
+  public int getCommittedTextLength() {
+    return getActiveTextCaret() == null ? 0 : getActiveTextCaret().getCaretText().length();
+  }
+
+  @Override
+  public AttributedCharacterIterator getSelectedText(
+      AttributedCharacterIterator.Attribute[] attributes) {
+    final var caret = getActiveTextCaret();
+    final var selectedText = caret == null ? null : caret.getSelectedText();
+    return selectedText == null ? null : new AttributedString(selectedText).getIterator();
+  }
+
+  @Override
+  public AttributedCharacterIterator cancelLatestCommittedText(
+      AttributedCharacterIterator.Attribute[] attributes) {
+    return null;
+  }
+
+  @Override
+  public InputMethodRequests getInputMethodRequests() {
+    return this;
+  }
+
+  private TextTool getActiveTextCaret() {
+    return proj.getTool() instanceof TextTool textTool ? textTool : null;
   }
 
   public static boolean autoZoomButtonClicked(final Dimension sz,
@@ -254,10 +332,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 
   @Override
   public void center() {
-    final var g = getGraphics();
-    final var bounds = (g != null)
-        ? proj.getCurrentCircuit().getBounds(getGraphics())
-        : proj.getCurrentCircuit().getBounds();
+    final var bounds = getCircuitBounds();
     if (bounds.getHeight() == 0 || bounds.getWidth() == 0) {
       setScrollBar(0, 0);
       return;
@@ -296,10 +371,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 
   public void computeSize(final boolean immediate) {
     if (proj.getCurrentCircuit() == null) return;
-    final var g = getGraphics();
-    final var bounds = (g != null)
-            ? proj.getCurrentCircuit().getBounds(getGraphics())
-            : proj.getCurrentCircuit().getBounds();
+    final var bounds = getCircuitBounds();
     var height = 0;
     var width = 0;
     if (bounds != null && viewport != null) {
@@ -320,6 +392,22 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
     oldPreferredSize = Bounds.create(0, 0, dim.width, dim.height);
     setPreferredSize(dim);
     revalidate();
+  }
+
+  /**
+   * Bounds of the current circuit, with labels measured in this canvas's graphics when it is
+   * displayable. Every {@link #getGraphics()} call creates a new graphics context, which is
+   * disposed here rather than left to the garbage collector.
+   */
+  private Bounds getCircuitBounds() {
+    final var circuit = proj.getCurrentCircuit();
+    final var g = getGraphics();
+    if (g == null) return circuit.getBounds();
+    try {
+      return circuit.getBounds(g);
+    } finally {
+      g.dispose();
+    }
   }
 
   public Rectangle getViewableBaseRect() {
@@ -674,10 +762,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
       viewport.repaint();
       return;
     }
-    final var g = getGraphics();
-    final var circBds = (g != null)
-            ? proj.getCurrentCircuit().getBounds(getGraphics())
-            : proj.getCurrentCircuit().getBounds();
+    final var circBds = getCircuitBounds();
     // no circuit
     if (circBds == null || circBds.getHeight() == 0 || circBds.getWidth() == 0) {
       viewport.clearArrows();
@@ -706,10 +791,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
     if (canvasPane != null) {
       viewableBase = canvasPane.getViewport().getViewRect();
     } else {
-      final var g = getGraphics();
-      final var bds = (g != null)
-            ? proj.getCurrentCircuit().getBounds(getGraphics())
-            : proj.getCurrentCircuit().getBounds();
+      final var bds = getCircuitBounds();
       viewableBase = new Rectangle(0, 0, bds.getWidth(), bds.getHeight());
     }
     double zoom = getZoomFactor();
@@ -974,10 +1056,7 @@ public class Canvas extends JPanel implements LocaleListener, CanvasPaneContents
 
       viewport.setErrorMessage(null, null);
       if (proj.isStartupScreen()) {
-        final var g = getGraphics();
-        final var bounds = (g != null)
-              ? proj.getCurrentCircuit().getBounds(getGraphics())
-              : proj.getCurrentCircuit().getBounds();
+        final var bounds = getCircuitBounds();
         if (bounds.getHeight() != 0 || bounds.getWidth() != 0) proj.setStartupScreen(false);
       }
       if (e.getButton() == MouseEvent.BUTTON1
