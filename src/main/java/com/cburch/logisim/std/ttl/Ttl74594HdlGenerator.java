@@ -32,7 +32,7 @@ public class Ttl74594HdlGenerator extends AbstractHdlGeneratorFactory {
     // Active-low pins pull high so an open clear does not empty either register.
     myPorts
         .add(Port.CLOCK, HdlPorts.getClockName(1), 1, Ttl74594.pinNrToPortNr(Ttl74594.SRCLK))
-        .add(Port.CLOCK, HdlPorts.getClockName(2), 1, Ttl74594.pinNrToPortNr(Ttl74594.RCLK))
+        .add(Port.CLOCK, HdlPorts.getClockName(2), 2, Ttl74594.pinNrToPortNr(Ttl74594.RCLK))
         .add(Port.INPUT, "nSRCLR", 1, Ttl74594.pinNrToPortNr(Ttl74594.SRCLR), false)
         .add(Port.INPUT, "nRCLR", 1, Ttl74594.pinNrToPortNr(Ttl74594.RCLR), false)
         .add(Port.INPUT, "SER", 1, Ttl74594.pinNrToPortNr(Ttl74594.SER))

@@ -33,7 +33,7 @@ public class Ttl74595HdlGenerator extends AbstractHdlGeneratorFactory {
     // output enable leaves the parallel outputs released.
     myPorts
         .add(Port.CLOCK, HdlPorts.getClockName(1), 1, Ttl74595.pinNrToPortNr(Ttl74595.SRCLK))
-        .add(Port.CLOCK, HdlPorts.getClockName(2), 1, Ttl74595.pinNrToPortNr(Ttl74595.RCLK))
+        .add(Port.CLOCK, HdlPorts.getClockName(2), 2, Ttl74595.pinNrToPortNr(Ttl74595.RCLK))
         .add(Port.INPUT, "nSRCLR", 1, Ttl74595.pinNrToPortNr(Ttl74595.SRCLR), false)
         .add(Port.INPUT, "nOE", 1, Ttl74595.pinNrToPortNr(Ttl74595.OE), false)
         .add(Port.INPUT, "SER", 1, Ttl74595.pinNrToPortNr(Ttl74595.SER))
