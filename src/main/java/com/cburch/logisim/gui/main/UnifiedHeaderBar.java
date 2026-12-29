@@ -236,11 +236,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
         if (project != null && project.isFileDirty()) {
           final var g2 = (Graphics2D) g.create();
           g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-          Color warn = UIManager.getColor("Chrome.warning");
-          if (warn == null) {
-            warn = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(0xE5, 0xA5, 0x0A) : new Color(0xB8, 0x7D, 0x00);
-          }
-          g2.setColor(warn);
+          g2.setColor(getForeground());
           int dotSize = AppPreferences.getScaled(6);
           Insets insets = getInsets();
           int textW = getFontMetrics(getFont()).stringWidth(getText());
@@ -290,7 +286,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
     simStatusLabel.setForeground(getPausedColor());
 
     playIcon.setColor(COLOR_RUNNING);
-    pauseIcon.setColor(COLOR_HALTED);
+    pauseIcon.setColor(getPausedColor());
 
     playPauseButton = new JToggleButton(playIcon);
     stylePillItem(playPauseButton);
@@ -537,7 +533,7 @@ public class UnifiedHeaderBar extends JPanel implements LocaleListener, ProjectL
 
       playPauseButton.setSelected(ticking);
       if (ticking) {
-        pauseIcon.setColor(COLOR_HALTED);
+        pauseIcon.setColor(getPausedColor());
         playPauseButton.setIcon(pauseIcon);
         playPauseButton.setToolTipText(S.get("headerSimAutoTickPause") + " (" + ((PrefMonitorKeyStroke) AppPreferences.HOTKEY_SIM_TICK_ENABLED).getDisplayString() + ")");
       } else {
