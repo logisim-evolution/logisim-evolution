@@ -17,6 +17,10 @@ class PrefMonitorStringOpts extends AbstractPrefMonitor<String> {
     return Objects.equals(a, b);
   }
 
+  // Guards value and its backing preference entry so that a late
+  // PreferenceChangeEvent cannot overwrite a newer set().
+  private final Object lock = new Object();
+
   private final String[] opts;
   private String value;
 
@@ -51,7 +55,9 @@ class PrefMonitorStringOpts extends AbstractPrefMonitor<String> {
    * Retrieves the current value of the preference.
    */
   public String get() {
-    return value;
+    synchronized (lock) {
+      return value;
+    }
   }
 
   /**
@@ -65,13 +71,17 @@ class PrefMonitorStringOpts extends AbstractPrefMonitor<String> {
     final var prop = event.getKey();
     final var name = getIdentifier();
     if (prop.equals(name)) {
-      final var oldValue = value;
-      final var newValue = prefs.get(name, dflt);
-      final var chosen = choose(newValue);
-      if (!isSame(oldValue, chosen)) {
+      final String oldValue;
+      final String chosen;
+      synchronized (lock) {
+        oldValue = value;
+        chosen = choose(prefs.get(name, dflt));
+        if (isSame(oldValue, chosen)) {
+          return;
+        }
         value = chosen;
-        AppPreferences.firePropertyChange(name, oldValue, chosen);
       }
+      AppPreferences.firePropertyChange(name, oldValue, chosen);
     }
   }
 
@@ -84,13 +94,18 @@ class PrefMonitorStringOpts extends AbstractPrefMonitor<String> {
    */
   public void set(String newValue) {
     final var chosen = choose(newValue);
-    if (!isSame(value, chosen)) {
-      final var oldValue = value;
+    final String oldValue;
+    synchronized (lock) {
+      if (isSame(value, chosen)) {
+        if (!isSame(newValue, chosen)) {
+          AppPreferences.getPrefs().put(getIdentifier(), chosen);
+        }
+        return;
+      }
+      oldValue = value;
       value = chosen;
       AppPreferences.getPrefs().put(getIdentifier(), chosen);
-      AppPreferences.firePropertyChange(getIdentifier(), oldValue, chosen);
-    } else if (!isSame(newValue, chosen)) {
-      AppPreferences.getPrefs().put(getIdentifier(), chosen);
     }
+    AppPreferences.firePropertyChange(getIdentifier(), oldValue, chosen);
   }
 }
