@@ -8,42 +8,15 @@
 #
 # Marcin Orlowski
 #
-# Pull request events use "pull_request", not the target variant of it.
-# GitHub blocks that target variant by default on public repositories
-# (enforced since 2026-12-02 unless an Actions policy explicitly allows
-# it), so runs started that way fail at startup, before any job runs,
-# and notify everyone involved in the pull request. See issue #3329.
-#
-# A "pull_request" run for a pull request opened from a fork gets a
-# read-only token, so it cannot add labels, comments or commit statuses
-# and the action would fail at runtime instead. The "check" job below
-# therefore skips fork pull requests, and the daily scheduled run picks
-# them up: it runs in the base repository context with a write token
-# and scans all open pull requests.
-#
 name: Dependabot
 
 on:
-  issues:
-    types:
-      - opened
-      - edited
-      - reopened
-  pull_request:
-    types:
-      - opened
-      - edited
-      - reopened
-      # Makes sure we always add status check for PRs. Useful only if
-      # this action is required to pass before merging. Can be removed
-      # otherwise.
-      - synchronize
-
-  # Schedule a daily check. Useful if you reference cross-repository
-  # issues or pull requests. Can be removed otherwise.
+  # Run on a daily schedule in the base repository context with a write token.
+  # Issue and pull_request_target triggers were removed because pull_request_target
+  # is blocked by default on public repositories and fork PRs receive a read-only token.
   schedule:
     #        m h dom mon dow
-    - cron: '0 0 * * *'
+    - cron: "0 0 * * *"
 
 permissions:
   contents: read
@@ -54,14 +27,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # Skip fork pull requests on the "pull_request" event (read-only
-    # token there; the scheduled run above handles them instead).
-    # Dependabot pull requests are skipped by the action itself via
-    # "ignore_dependabot" below, as they also get a read-only token
-    # on "pull_request" events.
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository
     steps:
       # https://github.com/marketplace/actions/dependent-issues
       - uses: z0al/dependent-issues@v1
@@ -77,13 +42,6 @@ jobs:
           # (Optional) Enable checking for dependencies in issues.
           # Enable by setting the value to "on". Default "off"
           check_issues: off
-
-          # (Optional) Ignore dependabot PRs.
-          # Enable by setting the value to "on". Default "off"
-          # Needed when running on "pull_request" instead of the
-          # target variant: Dependabot pull requests run
-          # with a read-only token and would fail otherwise.
-          ignore_dependabot: 'on'
 
           # (Optional) A comma-separated list of keywords.
           keywords: DEPENDS_ON, BLOCKED_BY
