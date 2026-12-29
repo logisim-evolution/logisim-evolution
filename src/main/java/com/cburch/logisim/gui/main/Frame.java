@@ -121,6 +121,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   private final JPanel mainPanelSuper;
   private final CardPanel mainPanel;
   private final UnifiedHeaderBar headerBar;
+  private Boolean lastUseHeaderBar = null;
   // left-side elements
   private final JTabbedPane topTab;
   private final JTabbedPane bottomTab;
@@ -187,6 +188,13 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
       final var fontStyle = AppPreferences.getPreferredFontStyle(appFont);
       bottomTab.setFont(AppPreferences.getScaledFont(new Font(appFont, fontStyle, 9)));
     }
+    bottomTab.putClientProperty("JTabbedPane.tabType", "underline");
+    bottomTab.putClientProperty("JTabbedPane.showContentSeparator", true);
+    final var isDarkBottom = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
+    final var tabGreenBottom = isDarkBottom ? "#4CAF50" : "#2E7D32";
+    bottomTab.putClientProperty(
+        com.formdev.flatlaf.FlatClientProperties.STYLE,
+        "underlineColor: " + tabGreenBottom + "; inactiveUnderlineColor: " + tabGreenBottom + ";");
     bottomTab.add(attrTable = new AttrTable(this));
     regTabContent = new RegTabContent(this);
     bottomTab.add(regTabContent);
@@ -217,6 +225,13 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
     } else {
       topTab.setFont(topTab.getFont().deriveFont(Font.BOLD));
     }
+    topTab.putClientProperty("JTabbedPane.tabType", "underline");
+    topTab.putClientProperty("JTabbedPane.showContentSeparator", true);
+    final var isDarkTop = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
+    final var tabGreenTop = isDarkTop ? "#4CAF50" : "#2E7D32";
+    topTab.putClientProperty(
+        com.formdev.flatlaf.FlatClientProperties.STYLE,
+        "underlineColor: " + tabGreenTop + "; inactiveUnderlineColor: " + tabGreenTop + ";");
     topTab.add(explPanel);
     topTab.add(simPanel);
 
@@ -656,7 +671,8 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   public String getEditorView() {
-    return (getHdlEditorView() != null ? EDIT_HDL : mainPanel.getView());
+    if (getHdlEditorView() != null) return EDIT_HDL;
+    return mainPanel != null ? mainPanel.getView() : EDIT_LAYOUT;
   }
 
   public void computeEditMenuEnabled() {
@@ -816,10 +832,21 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   private void placeHeaderBar() {
+    final var useHeaderBar = AppPreferences.USE_HEADER_BAR.getBoolean();
     getContentPane().remove(headerBar);
-    if (AppPreferences.USE_HEADER_BAR.getBoolean()) {
+    if (useHeaderBar) {
       getContentPane().add(headerBar, BorderLayout.NORTH);
     }
+    zoom.setVisible(!useHeaderBar);
+    if (lastUseHeaderBar != null && lastUseHeaderBar != useHeaderBar) {
+      final int totalH = leftRegion.getHeight();
+      if (totalH > 0) {
+        final double delta = (double) zoom.getPreferredSize().height / totalH;
+        final double frac = leftRegion.getFraction() + (useHeaderBar ? delta : -delta);
+        leftRegion.setFraction(Math.max(0.1, Math.min(0.9, frac)));
+      }
+    }
+    lastUseHeaderBar = useHeaderBar;
     getContentPane().validate();
     getContentPane().repaint();
   }
@@ -945,7 +972,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
   }
 
   public HdlModel getHdlEditorView() {
-    return hdlEditor.getHdlModel();
+    return hdlEditor != null ? hdlEditor.getHdlModel() : null;
   }
 
   private void setHdlEditorView(HdlModel hdl) {

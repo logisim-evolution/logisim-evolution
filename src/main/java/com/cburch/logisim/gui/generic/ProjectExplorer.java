@@ -9,13 +9,13 @@
 
 package com.cburch.logisim.gui.generic;
 
+import com.cburch.logisim.gui.icons.symbolic.VectorBaseIcon;
+
 import com.cburch.contracts.BaseMouseListenerContract;
 import com.cburch.contracts.BaseTreeModelListenerContract;
-import com.cburch.logisim.Main;
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.SubcircuitFactory;
 import com.cburch.logisim.comp.ComponentDrawContext;
-import com.cburch.logisim.gui.icons.TreeIcon;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.proj.Project;
@@ -24,16 +24,21 @@ import com.cburch.logisim.proj.ProjectListener;
 import com.cburch.logisim.tools.AddTool;
 import com.cburch.logisim.tools.Tool;
 import com.cburch.logisim.util.ColorUtil;
-import com.cburch.logisim.util.FontUtil;
 import com.cburch.logisim.util.LocaleListener;
 import com.cburch.logisim.util.LocaleManager;
 import com.cburch.logisim.util.StringUtil;
 import com.cburch.logisim.vhdl.base.VhdlContent;
 import com.cburch.logisim.vhdl.base.VhdlEntity;
 
+import com.cburch.logisim.gui.icons.symbolic.CircuitGlyphIcon;
+import com.cburch.logisim.gui.main.ComponentGlyphCache;
+import com.formdev.flatlaf.FlatClientProperties;
+
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -45,21 +50,21 @@ import java.util.Arrays;
 import java.util.List;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
+import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTree;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
-
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
-import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.DefaultTreeSelectionModel;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
@@ -84,12 +89,18 @@ public class ProjectExplorer extends JTree implements LocaleListener {
   private List<TreePath> unfilteredExpandedPaths = null;
 
   public ProjectExplorer(Project proj, boolean showMouseTools) {
+    this(proj, showMouseTools, true);
+  }
+
+  public ProjectExplorer(Project proj, boolean showMouseTools, boolean includeCircuits) {
     super();
     this.proj = proj;
 
-    setModel(new ProjectExplorerModel(proj, this, showMouseTools));
+    setModel(new ProjectExplorerModel(proj, this, showMouseTools, includeCircuits));
     getModel().addTreeModelListener(myListener);
-    setRootVisible(true);
+    setRootVisible(false);
+    setShowsRootHandles(true);
+    setOpaque(false);
     addMouseListener(myListener);
     addKeyListener(myListener);
     ToolTipManager.sharedInstance().registerComponent(this);
@@ -106,38 +117,100 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     ActionMap amap = getActionMap();
     amap.put(deleteAction, deleteAction);
 
+    // Enter key toggles group expansion or activates tool/circuit
+    imap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "toggleOrActivate");
+    amap.put("toggleOrActivate", new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        final var path = getSelectionPath();
+        if (path == null) return;
+        final var node = path.getLastPathComponent();
+        if (!getModel().isLeaf(node)) {
+          if (isExpanded(path)) {
+            collapsePath(path);
+          } else {
+            expandPath(path);
+          }
+        } else if (listener != null) {
+          listener.doubleClicked(new Event(path));
+        }
+      }
+    });
+
+    // Arrow keys expand and collapse
+    imap.put(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0), "expandNode");
+    amap.put("expandNode", new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        final var path = getSelectionPath();
+        if (path != null && !isExpanded(path)) {
+          expandPath(path);
+        }
+      }
+    });
+    imap.put(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0), "collapseNode");
+    amap.put("collapseNode", new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        final var path = getSelectionPath();
+        if (path != null && isExpanded(path)) {
+          collapsePath(path);
+        }
+      }
+    });
+
     proj.addProjectListener(myListener);
     AppPreferences.GATE_SHAPE.addPropertyChangeListener(myListener);
     AppPreferences.COMPONENT_ICON_COLOR.addPropertyChangeListener(myListener);
     AppPreferences.UI_ANTIALIASING.addPropertyChangeListener(myListener);
     LocaleManager.addLocaleListener(this);
-    DefaultTreeCellRenderer renderer = (DefaultTreeCellRenderer) getCellRenderer();
-    renderer.setClosedIcon(new TreeIcon(true));
-    renderer.setOpenIcon(new TreeIcon(false));
+
+    setToggleClickCount(0);
+    setRowHeight(AppPreferences.getScaled(24));
+    setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+    putClientProperty(
+        FlatClientProperties.STYLE,
+        "showCellFocusIndicator: false; rowHeight: 24; wideSelection: true; "
+            + "selectionArc: 6; selectionInsets: 1,6,1,6;");
   }
 
-  public Tool getSelectedTool() {
-    final var path = getSelectionPath();
-    if (path == null) return null;
-    final var last = path.getLastPathComponent();
-
-    return (last instanceof ProjectExplorerToolNode)
-        ? ((ProjectExplorerToolNode) last).getValue()
-        : null;
+  @Override
+  protected void paintComponent(Graphics g) {
+    super.paintComponent(g);
+    final Rectangle clip = g.getClipBounds();
+    if (clip == null || getRowCount() == 0) {
+      return;
+    }
+    final int firstRow = Math.max(0, getClosestRowForLocation(0, clip.y));
+    final int lastRow = Math.min(getRowCount() - 1, getClosestRowForLocation(0, clip.y + clip.height));
+    final int indentOffset = AppPreferences.getScaled(10);
+    g.setColor(
+        AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get())
+            ? new Color(255, 255, 255, 42)
+            : new Color(0, 0, 0, 36));
+    for (int r = firstRow; r <= lastRow; r++) {
+      final TreePath path = getPathForRow(r);
+      if (path == null || path.getPathCount() <= 2) {
+        continue;
+      }
+      final Rectangle pb = getPathBounds(path.getParentPath());
+      final Rectangle rb = getRowBounds(r);
+      if (pb != null && rb != null) {
+        final int x = pb.x - indentOffset;
+        g.drawLine(x, rb.y, x, rb.y + rb.height);
+      }
+    }
   }
 
-  public void updateStructure() {
-    ProjectExplorerModel model = (ProjectExplorerModel) getModel();
-    model.updateStructure();
+  @Override
+  public void updateUI() {
+    super.updateUI();
+    if (renderer != null) {
+      SwingUtilities.updateComponentTreeUI(renderer);
+    }
+    repaint();
   }
 
-  /**
-   * Shows only the elements matching filter texts, Matching is done on component and library names,
-   * and is case insensitive. Filter treats each word separately so word order does not matter
-   * as long as all words are present in the subject (i.e. "foo bar" and "bar foo" would both match
-   * the "foo and bar" name). Empty text disables filtering and and brings the whole tree back
-   * along with the expansion state it had before filtering started.
-   */
   public void setFilterText(String text) {
     final var model = (ProjectExplorerModel) getModel();
     if (!model.isFiltering()) unfilteredExpandedPaths = getExpandedPaths();
@@ -145,13 +218,17 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     model.setFilter(text);
 
     if (model.isFiltering()) {
-      expandAllRows();
+      expandAllNodes();
     } else if (unfilteredExpandedPaths != null) {
       for (final var path : unfilteredExpandedPaths) {
         expandPath(path);
       }
       unfilteredExpandedPaths = null;
     }
+  }
+
+  public void setFilter(String filter) {
+    setFilterText(filter);
   }
 
   private List<TreePath> getExpandedPaths() {
@@ -170,10 +247,9 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     return result;
   }
 
-  private void expandAllRows() {
-    // Row count grows as rows get expanded, so this walks down the whole (filtered) tree.
-    for (var row = 0; row < getRowCount(); row++) {
-      expandRow(row);
+  public void expandAllNodes() {
+    for (int i = 0; i < getRowCount(); i++) {
+      expandRow(i);
     }
   }
 
@@ -246,7 +322,23 @@ public class ProjectExplorer extends JTree implements LocaleListener {
   }
 
   private static String escapeHtml(String text) {
+    if (text == null) return "";
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+  }
+
+  public Tool getSelectedTool() {
+    final var path = getSelectionPath();
+    if (path == null) return null;
+    final var last = path.getLastPathComponent();
+
+    return (last instanceof ProjectExplorerToolNode)
+        ? ((ProjectExplorerToolNode) last).getValue()
+        : null;
+  }
+
+  public void updateStructure() {
+    ProjectExplorerModel model = (ProjectExplorerModel) getModel();
+    model.updateStructure();
   }
 
   @Override
@@ -279,9 +371,18 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     }
   }
 
-  private class MyCellRenderer extends DefaultTreeCellRenderer {
+  private class MyCellRenderer extends JPanel implements javax.swing.tree.TreeCellRenderer {
 
     private static final long serialVersionUID = 1L;
+    private final JLabel label = new JLabel();
+
+    MyCellRenderer() {
+      super(new BorderLayout());
+      setOpaque(false);
+      setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 4, 0, 10));
+      label.setIconTextGap(AppPreferences.getScaled(8));
+      add(label, BorderLayout.CENTER);
+    }
 
     @Override
     public java.awt.Component getTreeCellRendererComponent(
@@ -292,56 +393,90 @@ public class ProjectExplorer extends JTree implements LocaleListener {
         boolean leaf,
         int row,
         boolean hasFocus) {
-      java.awt.Component ret = super.getTreeCellRendererComponent(tree, value, selected, expanded, leaf, row, hasFocus);
-      final var plainFont = AppPreferences.getScaledFont(ret.getFont());
-      ret.setFont(plainFont);
-      if (ret instanceof JComponent comp) {
-        comp.setToolTipText(null);
-        if (comp instanceof JLabel label) {
-          if (value instanceof ProjectExplorerToolNode toolNode) {
-            final var tool = toolNode.getValue();
-            var viewed = false;
-            if (tool instanceof AddTool && proj != null && proj.getFrame() != null) {
-              Circuit circ = null;
-              VhdlContent vhdl = null;
-              final var fact = ((AddTool) tool).getFactory(false);
-              if (fact instanceof SubcircuitFactory sub) {
-                circ = sub.getSubcircuit();
-              } else if (fact instanceof VhdlEntity vhdlEntity) {
-                vhdl = vhdlEntity.getContent();
-              }
-              viewed =
-                  (proj.getFrame().getHdlEditorView() == null)
-                      ? (circ != null && circ == proj.getCurrentCircuit())
-                      : (vhdl != null && vhdl == proj.getFrame().getHdlEditorView());
-            }
-            final var font = viewed ? new Font(plainFont.getFontName(), Font.BOLD, plainFont.getSize()) : plainFont;
-            label.setFont(font);
-            label.setText(
-                highlightFilterMatches(
-                    viewed ? tool.getDisplayName() + " " + FontUtil.getDisplayableString(font, CURRENT_VIEW_SUFFIX_UNICODE, CURRENT_VIEW_SUFFIX) : tool.getDisplayName(), selected));
-            label.setIcon(new ToolIcon(tool));
-            label.setToolTipText(tool.getDescription());
+      final var plainFont = AppPreferences.getScaledFont(tree.getFont()).deriveFont(Font.PLAIN);
+      final var boldFont = new Font(plainFont.getFontName(), Font.BOLD, plainFont.getSize());
 
-            if (viewed) {
-              label.setForeground(ColorUtil.getThemeAccentColor());
-            } else {
-              label.setForeground(selected ? getTextSelectionColor() : getTextNonSelectionColor());
-            }
-          } else if (value instanceof ProjectExplorerLibraryNode libNode) {
-            final var lib = libNode.getValue();
-            var text = "";
-            if (lib.isDirty()) {
-              text = FontUtil.getDisplayableString(plainFont, Main.DIRTY_MARKER_UNICODE, Main.DIRTY_MARKER) + " ";
-            }
-            text += lib.getDisplayName();
+      final var isDarkRow = AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get());
+      Color fgMain = isDarkRow ? new Color(235, 235, 235) : new Color(30, 30, 30); // #EBEBEB in Dark, #1E1E1E in Light
+      Color accent = isDarkRow ? new Color(0x4C, 0xAF, 0x50) : new Color(0x2E, 0x7D, 0x32);
+      Color selFg = UIManager.getColor("Tree.selectionForeground");
+      if (selFg == null) {
+        selFg = Color.WHITE;
+      }
 
-            label.setText(highlightFilterMatches(text, selected));
+      label.setFont(plainFont);
+
+      if (value instanceof ProjectExplorerToolNode toolNode) {
+        final var tool = toolNode.getValue();
+        boolean isCircuit = false;
+        boolean viewed = false;
+
+        if (tool instanceof AddTool addTool && proj != null && proj.getFrame() != null) {
+          final var fact = addTool.getFactory(false);
+          if (fact instanceof SubcircuitFactory sub) {
+            isCircuit = true;
+            Circuit circ = sub.getSubcircuit();
+            viewed = (circ != null && circ == proj.getCurrentCircuit());
+          } else if (fact instanceof VhdlEntity vhdlEntity) {
+            isCircuit = true;
+            VhdlContent vhdl = vhdlEntity.getContent();
+            viewed = (vhdl != null && vhdl == proj.getFrame().getHdlEditorView());
           }
         }
+
+        if (isCircuit) {
+          final var fact = ((AddTool) tool).getFactory(false);
+          final boolean isVhdl = fact instanceof VhdlEntity;
+          CircuitGlyphIcon circIcon = new CircuitGlyphIcon(
+              viewed, isVhdl, AppPreferences.getScaled(20));
+          if (viewed) {
+            circIcon.setColor(accent);
+            label.setForeground(selected ? selFg : accent);
+            label.setFont(boldFont);
+          } else {
+            circIcon.setColor(selected ? selFg : fgMain);
+            label.setForeground(selected ? selFg : fgMain);
+            label.setFont(plainFont);
+          }
+          label.setIcon(circIcon);
+        } else {
+          final var icon = ComponentGlyphCache.getIcon(tool, AppPreferences.getScaled(20));
+          label.setIcon(icon != null ? icon : new ToolIcon(tool));
+          label.setForeground(selected ? selFg : fgMain);
+          label.setFont(plainFont);
+        }
+
+        label.setText(highlightFilterMatches(tool.getDisplayName(), selected));
+        setToolTipText(tool.getDescription());
+      } else if (value instanceof ProjectExplorerLibraryNode libNode) {
+        final var lib = libNode.getValue();
+        final var baseName = lib.getDisplayName();
+        var text = baseName;
+
+        if (lib.isDirty()) {
+          text = baseName + " \u25cf";
+        }
+
+        int count = getModel().getChildCount(libNode);
+        if (count > 0) {
+          String badgeColor = selected ? "#ffffff" : (AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? "#8B949E" : "#6E7781");
+          text = "<html>" + escapeHtml(text) + "&nbsp;&nbsp;<span style='color: " + badgeColor + "; font-size: 9pt;'>(" + count + ")</span></html>";
+        }
+
+        label.setText(text);
+        label.setIcon(baseName != null ? moduleLibraryIcon : null);
+        label.setForeground(selected ? selFg : fgMain);
+        label.setFont(plainFont);
+        setToolTipText(null);
+      } else {
+        label.setText(value != null ? value.toString() : "");
+        label.setIcon(null);
       }
-      return ret;
+
+      return this;
     }
+
+    private final VectorBaseIcon moduleLibraryIcon = new com.cburch.logisim.gui.icons.symbolic.CategoryModuleIcon();
   }
 
   private class MyListener
@@ -367,8 +502,17 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     public void mouseClicked(MouseEvent e) {
       if (e.getClickCount() == 2) {
         final var path = getPathForLocation(e.getX(), e.getY());
-        if (path != null && listener != null) {
-          listener.doubleClicked(new Event(path));
+        if (path != null) {
+          final var node = path.getLastPathComponent();
+          if (node instanceof ProjectExplorerToolNode && listener != null) {
+            listener.doubleClicked(new Event(path));
+          } else if (node instanceof ProjectExplorerLibraryNode) {
+            if (isExpanded(path)) {
+              collapsePath(path);
+            } else {
+              expandPath(path);
+            }
+          }
         }
       }
     }
@@ -443,10 +587,8 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     //
     @Override
     public void treeStructureChanged(TreeModelEvent event) {
-      // Tree struct change collapses the tree but while filtering the change
-      // is expected so we enforce tree expansion to keep all matches visible.
       if (((ProjectExplorerModel) getModel()).isFiltering()) {
-        SwingUtilities.invokeLater(ProjectExplorer.this::expandAllRows);
+        SwingUtilities.invokeLater(ProjectExplorer.this::expandAllNodes);
       }
     }
 
@@ -501,7 +643,7 @@ public class ProjectExplorer extends JTree implements LocaleListener {
     }
 
     private boolean isPathValid(TreePath path) {
-      return path != null && path.getLastPathComponent() instanceof ProjectExplorerToolNode;
+      return isTool(path);
     }
 
     @Override
@@ -520,6 +662,10 @@ public class ProjectExplorer extends JTree implements LocaleListener {
         super.setSelectionPaths(paths);
       }
     }
+  }
+
+  private static boolean isTool(TreePath path) {
+    return path != null && path.getLastPathComponent() instanceof ProjectExplorerToolNode;
   }
 
   private class ToolIcon implements Icon {
@@ -570,14 +716,8 @@ public class ProjectExplorer extends JTree implements LocaleListener {
       }
 
       // draw tool icon
-      g.setColor(new Color(AppPreferences.COMPONENT_ICON_COLOR.get()));
+      g.setColor((AppPreferences.isDarkTheme(AppPreferences.LookAndFeel.get()) ? new Color(220, 220, 220) : new Color(40, 40, 40)));
       final var gfxIcon = g.create();
-      if (gfxIcon instanceof java.awt.Graphics2D g2d && AppPreferences.UI_ANTIALIASING.getBoolean()) {
-        g2d.setRenderingHint(
-            java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        g2d.setRenderingHint(
-            java.awt.RenderingHints.KEY_STROKE_CONTROL, java.awt.RenderingHints.VALUE_STROKE_PURE);
-      }
       final var context = new ComponentDrawContext(ProjectExplorer.this, null, null, g, gfxIcon);
       tool.paintIcon(
           context,
@@ -601,30 +741,19 @@ public class ProjectExplorer extends JTree implements LocaleListener {
           y + AppPreferences.getScaled(AppPreferences.BOX_SIZE - 2),
           ty - 1
         };
-        final var magFill = ColorUtil.getMagnifyingInterior(ProjectExplorer.this);
-        final var magBorder = ColorUtil.getThemeAccentColor();
-
-        final var gfxMag = g.create();
-        if (gfxMag instanceof java.awt.Graphics2D g2d && AppPreferences.UI_ANTIALIASING.getBoolean()) {
-          g2d.setRenderingHint(
-              java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-          g2d.setRenderingHint(
-              java.awt.RenderingHints.KEY_STROKE_CONTROL, java.awt.RenderingHints.VALUE_STROKE_PURE);
-        }
-        gfxMag.setColor(magFill);
-        gfxMag.fillOval(
+        g.setColor(MAGNIFYING_INTERIOR);
+        g.fillOval(
             x + AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 2),
             y + AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 2),
             AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 1),
             AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 1));
-        gfxMag.setColor(magBorder);
-        gfxMag.drawOval(
+        g.setColor(new Color(139, 69, 19));
+        g.drawOval(
             x + AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 2),
             y + AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 2),
             AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 1),
             AppPreferences.getScaled(AppPreferences.BOX_SIZE >> 1));
-        gfxMag.fillPolygon(xp, yp, xp.length);
-        gfxMag.dispose();
+        g.fillPolygon(xp, yp, xp.length);
       }
     }
   }
