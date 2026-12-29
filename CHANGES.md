@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Added header New/Open/Save, docked NORTH toolbar, and improved ToolbarButton styling [#3280] (@friendsgamingyt611-sys).
   * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
     (@inj-src).
   * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).

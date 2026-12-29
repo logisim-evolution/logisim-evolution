@@ -11,20 +11,24 @@ package com.cburch.draw.toolbar;
 
 import com.cburch.contracts.BaseMouseListenerContract;
 import com.cburch.logisim.prefs.AppPreferences;
-import com.cburch.logisim.util.GraphicsUtil;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import javax.swing.JComponent;
+import javax.swing.UIManager;
 
 class ToolbarButton extends JComponent implements BaseMouseListenerContract {
   private static final long serialVersionUID = 1L;
 
-  private static final int BORDER = 2;
+  private static final int MIN_SIZE = 28;
 
   private final Toolbar toolbar;
   private final ToolbarItem item;
+  private boolean isHovered = false;
 
   ToolbarButton(Toolbar toolbar, ToolbarItem item) {
     this.toolbar = toolbar;
@@ -45,10 +49,13 @@ class ToolbarButton extends JComponent implements BaseMouseListenerContract {
 
   @Override
   public Dimension getPreferredSize() {
+    if (item instanceof ToolbarSeparator) {
+      return item.getDimension(toolbar.getOrientation());
+    }
     final var dim = item.getDimension(toolbar.getOrientation());
-    dim.width += 2 * BORDER;
-    dim.height += 2 * BORDER;
-    return dim;
+    final int w = Math.max(AppPreferences.getScaled(MIN_SIZE), dim.width + AppPreferences.getScaled(6));
+    final int h = Math.max(AppPreferences.getScaled(MIN_SIZE), dim.height + AppPreferences.getScaled(6));
+    return new Dimension(w, h);
   }
 
   @Override
@@ -63,18 +70,22 @@ class ToolbarButton extends JComponent implements BaseMouseListenerContract {
 
   @Override
   public void mouseEntered(MouseEvent e) {
-    // dummy
+    isHovered = true;
+    repaint();
   }
 
   @Override
   public void mouseExited(MouseEvent e) {
+    isHovered = false;
     toolbar.setPressed(null);
+    repaint();
   }
 
   @Override
   public void mousePressed(MouseEvent e) {
     if (item != null && (item.isSelectable() || (item instanceof ToolbarClickableItem))) {
       toolbar.setPressed(this);
+      repaint();
     }
   }
 
@@ -82,6 +93,7 @@ class ToolbarButton extends JComponent implements BaseMouseListenerContract {
   public void mouseReleased(MouseEvent e) {
     if (toolbar.getPressed() == this) {
       toolbar.setPressed(null);
+      repaint();
       if (item != null && item.isSelectable()) {
         toolbar.getToolbarModel().itemSelected(item);
       } else if (item != null && item instanceof ToolbarClickableItem clickableItem) {
@@ -92,47 +104,58 @@ class ToolbarButton extends JComponent implements BaseMouseListenerContract {
 
   @Override
   public void paintComponent(Graphics g) {
-    if (toolbar.getPressed() == this) {
-      if (item instanceof ToolbarClickableItem clickableItem) {
-        final var g2 = g.create();
-        if (g2 instanceof java.awt.Graphics2D g2d && AppPreferences.UI_ANTIALIASING.getBoolean()) {
-          g2d.setRenderingHint(
-              java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-          g2d.setRenderingHint(
-              java.awt.RenderingHints.KEY_STROKE_CONTROL, java.awt.RenderingHints.VALUE_STROKE_PURE);
-        }
-        g2.translate(BORDER, BORDER);
-        clickableItem.paintPressedIcon(ToolbarButton.this, g2);
-        g2.dispose();
-        return;
-      }
-      final var dim = item.getDimension(toolbar.getOrientation());
-      final var defaultColor = g.getColor();
-      GraphicsUtil.switchToWidth(g, 2);
-      g.setColor(Color.GRAY);
-      g.fillRect(BORDER, BORDER, dim.width, dim.height);
-      GraphicsUtil.switchToWidth(g, 1);
-      g.setColor(defaultColor);
+    if (item instanceof ToolbarSeparator) {
+      item.paintIcon(ToolbarButton.this, g);
+      return;
     }
 
-    final var g2 = g.create();
-    if (g2 instanceof java.awt.Graphics2D g2d && AppPreferences.UI_ANTIALIASING.getBoolean()) {
-      g2d.setRenderingHint(
-          java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-      g2d.setRenderingHint(
-          java.awt.RenderingHints.KEY_STROKE_CONTROL, java.awt.RenderingHints.VALUE_STROKE_PURE);
+    final var g2 = (Graphics2D) g.create();
+    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+    final int w = getWidth();
+    final int h = getHeight();
+    final int inset = AppPreferences.getScaled(2);
+    final int rw = w - 2 * inset;
+    final int rh = h - 2 * inset;
+    final int arc = AppPreferences.getScaled(6);
+    final boolean selected = toolbar.getToolbarModel().isSelected(item);
+    final boolean pressed = (toolbar.getPressed() == this);
+
+    if (selected) {
+      Color accent = UIManager.getColor("Component.accentColor");
+      if (accent == null) accent = new Color(53, 132, 228);
+      g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 55));
+      g2.fillRoundRect(inset, inset, rw, rh, arc, arc);
+      g2.setColor(accent);
+      g2.setStroke(new BasicStroke(AppPreferences.getScaled(1.5f)));
+      g2.drawRoundRect(inset, inset, rw, rh, arc, arc);
+    } else if (pressed) {
+      Color pressBg = UIManager.getColor("Button.pressedBackground");
+      if (pressBg == null) pressBg = new Color(128, 128, 128, 60);
+      g2.setColor(pressBg);
+      g2.fillRoundRect(inset, inset, rw, rh, arc, arc);
+    } else if (isHovered) {
+      Color hoverBg = UIManager.getColor("Button.hoverBackground");
+      if (hoverBg == null) hoverBg = new Color(128, 128, 128, 35);
+      g2.setColor(hoverBg);
+      g2.fillRoundRect(inset, inset, rw, rh, arc, arc);
     }
-    g2.translate(BORDER, BORDER);
-    item.paintIcon(ToolbarButton.this, g2);
     g2.dispose();
 
-    // draw selection indicator
-    if (toolbar.getToolbarModel().isSelected(item)) {
-      final var dim = item.getDimension(toolbar.getOrientation());
-      GraphicsUtil.switchToWidth(g, 2);
-      g.setColor(new Color(AppPreferences.COMPONENT_COLOR.get()));
-      g.drawRect(BORDER, BORDER, dim.width, dim.height);
-      GraphicsUtil.switchToWidth(g, 1);
+    final var dim = item.getDimension(toolbar.getOrientation());
+    final int iconX = (w - dim.width) / 2;
+    final int iconY = (h - dim.height) / 2;
+    final var gIcon = g.create();
+    if (gIcon instanceof Graphics2D g2d && AppPreferences.UI_ANTIALIASING.getBoolean()) {
+      g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      g2d.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
     }
+    gIcon.translate(iconX, iconY);
+    if (pressed && item instanceof ToolbarClickableItem clickableItem) {
+      clickableItem.paintPressedIcon(ToolbarButton.this, gIcon);
+    } else {
+      item.paintIcon(ToolbarButton.this, gIcon);
+    }
+    gIcon.dispose();
   }
 }

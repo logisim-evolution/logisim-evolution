@@ -792,6 +792,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
 
   private void placeToolbar() {
     final var loc = AppPreferences.TOOLBAR_PLACEMENT.get();
+    headerBar.removeToolbar(toolbar);
     rightPanel.remove(toolbar);
     if (!AppPreferences.TOOLBAR_HIDDEN.equals(loc)) {
       var value = BorderLayout.NORTH;
@@ -808,9 +809,13 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
           }
         }
       }
-      rightPanel.add(toolbar, value);
-      final var vertical = BorderLayout.WEST.equals(value) || BorderLayout.EAST.equals(value);
-      toolbar.setOrientation(vertical ? Toolbar.VERTICAL : Toolbar.HORIZONTAL);
+      if (AppPreferences.USE_HEADER_BAR.getBoolean() && BorderLayout.NORTH.equals(value)) {
+        headerBar.setToolbar(toolbar);
+      } else {
+        rightPanel.add(toolbar, value);
+        final var vertical = BorderLayout.WEST.equals(value) || BorderLayout.EAST.equals(value);
+        toolbar.setOrientation(vertical ? Toolbar.VERTICAL : Toolbar.HORIZONTAL);
+      }
     }
     getContentPane().validate();
   }
@@ -820,6 +825,7 @@ public class Frame extends LFrame.MainWindow implements LocaleListener {
     if (AppPreferences.USE_HEADER_BAR.getBoolean()) {
       getContentPane().add(headerBar, BorderLayout.NORTH);
     }
+    placeToolbar();
     getContentPane().validate();
     getContentPane().repaint();
   }
