@@ -222,12 +222,10 @@
 			<tocitem target="tcl_reds_console" text="Консоль REDS" image="icon_reds_console" />
 			<tocitem target="tcl_generic" text="Общие компоненты" image="icon_generic" />
 		</tocitem>
-		<!-- BFH mega functions 
 		<tocitem target="bfh" text="BFH mega functions">
-			<tocitem target="bfh-BinairyBCD" text="Binairy to BCD" image="bfh_*******" />
-			<tocitem target="bfh-BCDsevenseg" text="BCD to seven segment" image="bfh_***********" />
+			<tocitem target="bfh_bin2bcd" text="Binary to BCD" image="icon_binbcd" />
+			<tocitem target="bfh_bcd2sevenseg" text="BCD to seven segment" image="icon_bcdtoseven" />
 		</tocitem>
-		-->
 		<tocitem target="ioex" text="Дополнительный ввод/вывод">
 			<tocitem target="ioex_switch" text="Выключатель" image="icon_switch" />
 			<tocitem target="ioex_buzzer" text="Зуммер" image="icon_buzzer" />
