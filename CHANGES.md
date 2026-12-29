@@ -3,7 +3,8 @@
 # Changes #
 
 * @dev (????-??-??)
-  * Fixed a visual bug for Transmission Gate where the n-gate lead lights up according to the value of the p-gate instead [#3327] (@GNick06).
+  * Fixed a visual bug for Transmission Gate where the n-gate lead lights up according to the value of the p-gate instead
+    [#3327] (@GNick06).
   * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
     (@inj-src).
   * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).
