@@ -10,7 +10,7 @@
   * Fixed the generated VHDL/Verilog of the TTL 7442, 7443, 7444 and 7430 failing to compile
     because of stray quotes, a colon and malformed placeholders [#3288] (@PohpeDJH).
   * Fixed the generated VHDL/Verilog of the TTL 7404, 7414 and 7419, which did not compile, and of the
-    TTL 7402, whose gates were connected to the wrong pins (@Claniel).
+    TTL 7402, which had its gates connected to the wrong pins (@Claniel).
   * Fixed the generated Verilog of the TTL 7447, which showed an 8 for almost every input, and of the
     TTL 74283, which ignored B3 and never set the carry output (@Claniel).
   * Fixed memory use climbing steadily while a Real-Time Clock is in a large circuit. Its timer no

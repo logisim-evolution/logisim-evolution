@@ -39,7 +39,7 @@ public class AbstractGateHdlGenerator extends AbstractHdlGeneratorFactory {
     this.isInverter = isInverter;
     final var nrOfGates = (isInverter) ? 6 : 4;
     for (var gate = 0; gate < nrOfGates; gate++) {
-      final var inputsFirst = (gate < 2) != mirrored;
+      final var inputsFirst = (gate < 2) ^ mirrored;
       var inindex1 = inputsFirst ? gate * 3 : gate * 3 + 1;
       final var inindex2 = inindex1 + 1;
       var outindex = inputsFirst ? gate * 3 + 2 : gate * 3;
