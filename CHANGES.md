@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Added an interactive canvas minimap overlay with display toggles and Layout preferences [#3287] (@friendsgamingyt611-sys).
   * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
     (@inj-src).
   * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).

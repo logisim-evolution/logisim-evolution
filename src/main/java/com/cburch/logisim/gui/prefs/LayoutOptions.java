@@ -17,9 +17,18 @@ import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.proj.Project;
 import com.cburch.logisim.proj.Projects;
 import com.cburch.logisim.util.TableLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
 import java.util.prefs.PreferenceChangeEvent;
 import java.util.prefs.PreferenceChangeListener;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSeparator;
+import javax.swing.border.TitledBorder;
 
 class LayoutOptions extends OptionsPanel {
   private static final long serialVersionUID = 1L;
@@ -27,6 +36,17 @@ class LayoutOptions extends OptionsPanel {
   private final PrefOptionList afterAdd;
   private final PrefOptionList defaultAppearance;
   private final PrefOptionList prefPinAppearance;
+  private final PrefBoolean minimapEnabled;
+  private final PrefBoolean minimapAutoHideFit;
+  private final PrefBoolean minimapAutoHideInactive;
+  private final PrefBoolean minimapShowWires;
+  private final PrefBoolean minimapSpotlight;
+  private final PrefOptionList minimapMode;
+  private final PrefOptionList minimapComponentStyle;
+  private final JLabel minimapBoxColorLabel;
+  private final ColorChooserButton minimapBoxColor;
+  private final TitledBorder minimapBorder;
+  private final JButton minimapReset;
   private PrefOptionList radix1;
   private PrefOptionList radix2;
 
@@ -101,6 +121,40 @@ class LayoutOptions extends OptionsPanel {
                   AppPreferences.PIN_APPEAR_DOT_BIGGER, S.getter("layoutPinAppearanceDotBigger"))
             });
 
+    minimapEnabled =
+        new PrefBoolean(AppPreferences.MINIMAP_ENABLED, S.getter("layoutMinimapEnabled"));
+    minimapAutoHideFit =
+        new PrefBoolean(
+            AppPreferences.MINIMAP_AUTO_HIDE_FIT, S.getter("layoutMinimapAutoHideFit"));
+    minimapAutoHideInactive =
+        new PrefBoolean(
+            AppPreferences.MINIMAP_AUTO_HIDE_INACTIVE, S.getter("layoutMinimapAutoHideInactive"));
+    minimapShowWires =
+        new PrefBoolean(AppPreferences.MINIMAP_SHOW_WIRES, S.getter("layoutMinimapShowWires"));
+    minimapSpotlight =
+        new PrefBoolean(AppPreferences.MINIMAP_SPOTLIGHT, S.getter("layoutMinimapSpotlight"));
+    minimapBoxColorLabel = new JLabel(S.get("layoutMinimapBoxColor"));
+    minimapBoxColor = new ColorChooserButton(window, AppPreferences.MINIMAP_BOX_COLOR);
+    minimapMode =
+        new PrefOptionList(
+            AppPreferences.MINIMAP_MODE,
+            S.getter("layoutMinimapMode"),
+            new PrefOption[] {
+              new PrefOption(AppPreferences.MINIMAP_MODE_AUTO, S.getter("minimapModeAuto")),
+              new PrefOption(AppPreferences.MINIMAP_MODE_FOLLOW, S.getter("minimapModeFollow")),
+              new PrefOption(AppPreferences.MINIMAP_MODE_FREE, S.getter("minimapModeFree"))
+            });
+    minimapComponentStyle =
+        new PrefOptionList(
+            AppPreferences.MINIMAP_COMPONENT_STYLE,
+            S.getter("layoutMinimapComponentStyle"),
+            new PrefOption[] {
+              new PrefOption(
+                  AppPreferences.MINIMAP_STYLE_BOX, S.getter("minimapComponentsBox")),
+              new PrefOption(
+                  AppPreferences.MINIMAP_STYLE_ORIGINAL, S.getter("minimapComponentsOriginal"))
+            });
+
     final var panel = new JPanel(new TableLayout(2));
     panel.add(defaultAppearance.getJLabel());
     panel.add(defaultAppearance.getJComboBox());
@@ -113,11 +167,73 @@ class LayoutOptions extends OptionsPanel {
     panel.add(prefPinAppearance.getJLabel());
     panel.add(prefPinAppearance.getJComboBox());
 
+    final var indent = BorderFactory.createEmptyBorder(0, 20, 0, 0);
+    minimapAutoHideFit.setBorder(indent);
+    minimapAutoHideInactive.setBorder(indent);
+    minimapShowWires.setBorder(indent);
+    minimapSpotlight.setBorder(indent);
+
+    final var labelPad = BorderFactory.createEmptyBorder(0, 0, 0, 8);
+    minimapMode.getJLabel().setBorder(labelPad);
+    minimapComponentStyle.getJLabel().setBorder(labelPad);
+    minimapBoxColorLabel.setBorder(labelPad);
+
+    final var minimapDropdowns = new JPanel(new TableLayout(2));
+    minimapDropdowns.setBorder(BorderFactory.createEmptyBorder(4, 20, 0, 0));
+    minimapDropdowns.add(minimapMode.getJLabel());
+    minimapDropdowns.add(minimapMode.getJComboBox());
+    minimapDropdowns.add(minimapComponentStyle.getJLabel());
+    minimapDropdowns.add(minimapComponentStyle.getJComboBox());
+    minimapDropdowns.add(minimapBoxColorLabel);
+    minimapDropdowns.add(minimapBoxColor);
+
+    minimapBorder = BorderFactory.createTitledBorder(S.get("layoutMinimapSection"));
+    final var minimapPanel = new JPanel();
+    minimapPanel.setLayout(new BoxLayout(minimapPanel, BoxLayout.Y_AXIS));
+    minimapPanel.setBorder(minimapBorder);
+    minimapEnabled.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapAutoHideFit.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapAutoHideInactive.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapShowWires.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapSpotlight.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapDropdowns.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapReset = new JButton(S.get("layoutMinimapReset"));
+    minimapReset.setAlignmentX(Component.LEFT_ALIGNMENT);
+    minimapReset.addActionListener(
+        e -> {
+          AppPreferences.MINIMAP_ENABLED.set(true);
+          AppPreferences.MINIMAP_AUTO_HIDE_FIT.set(true);
+          AppPreferences.MINIMAP_AUTO_HIDE_INACTIVE.set(false);
+          AppPreferences.MINIMAP_SHOW_WIRES.set(true);
+          AppPreferences.MINIMAP_SPOTLIGHT.set(true);
+          AppPreferences.MINIMAP_MODE.set(AppPreferences.MINIMAP_MODE_AUTO);
+          AppPreferences.MINIMAP_COMPONENT_STYLE.set(AppPreferences.MINIMAP_STYLE_BOX);
+          AppPreferences.MINIMAP_BOX_COLOR.set(0x0078D7);
+        });
+
+    final var resetRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+    resetRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+    resetRow.add(minimapReset);
+
+    minimapPanel.add(minimapEnabled);
+    minimapPanel.add(minimapAutoHideFit);
+    minimapPanel.add(minimapAutoHideInactive);
+    minimapPanel.add(minimapShowWires);
+    minimapPanel.add(minimapSpotlight);
+    minimapPanel.add(minimapDropdowns);
+    minimapPanel.add(Box.createVerticalStrut(4));
+    minimapPanel.add(resetRow);
+
     setLayout(new TableLayout(1));
     for (final var check : checks) {
       add(check);
     }
     add(panel);
+    add(Box.createVerticalStrut(8));
+    add(new JSeparator());
+    add(Box.createVerticalStrut(8));
+    add(minimapPanel);
+    updateMinimapControlsEnabled();
   }
 
   @Override
@@ -130,20 +246,52 @@ class LayoutOptions extends OptionsPanel {
     return S.get("layoutTitle");
   }
 
+  private void updateMinimapControlsEnabled() {
+    final var enabled = AppPreferences.MINIMAP_ENABLED.getBoolean();
+    minimapAutoHideFit.setEnabled(enabled);
+    minimapAutoHideInactive.setEnabled(enabled);
+    minimapShowWires.setEnabled(enabled);
+    minimapSpotlight.setEnabled(enabled);
+    minimapMode.getJLabel().setEnabled(enabled);
+    minimapMode.getJComboBox().setEnabled(enabled);
+    minimapComponentStyle.getJLabel().setEnabled(enabled);
+    minimapComponentStyle.getJComboBox().setEnabled(enabled);
+    final var boxColorEnabled =
+        enabled
+            && AppPreferences.MINIMAP_STYLE_BOX.equals(
+                AppPreferences.MINIMAP_COMPONENT_STYLE.get());
+    minimapBoxColorLabel.setEnabled(boxColorEnabled);
+    minimapBoxColor.setEnabled(boxColorEnabled);
+  }
+
   @Override
   public void localeChanged() {
     for (final var check : checks) {
       check.localeChanged();
     }
+    minimapBorder.setTitle(S.get("layoutMinimapSection"));
+    minimapReset.setText(S.get("layoutMinimapReset"));
+    minimapEnabled.localeChanged();
+    minimapAutoHideFit.localeChanged();
+    minimapAutoHideInactive.localeChanged();
+    minimapShowWires.localeChanged();
+    minimapSpotlight.localeChanged();
+    minimapMode.localeChanged();
+    minimapComponentStyle.localeChanged();
+    minimapBoxColorLabel.setText(S.get("layoutMinimapBoxColor"));
     radix1.localeChanged();
     radix2.localeChanged();
     afterAdd.localeChanged();
     defaultAppearance.localeChanged();
   }
 
-  private static class MyListener implements PreferenceChangeListener {
+  private class MyListener implements PreferenceChangeListener {
     @Override
     public void preferenceChange(PreferenceChangeEvent evt) {
+      if (evt.getKey().equals(AppPreferences.MINIMAP_ENABLED.getIdentifier())
+          || evt.getKey().equals(AppPreferences.MINIMAP_COMPONENT_STYLE.getIdentifier())) {
+        updateMinimapControlsEnabled();
+      }
       final var update = evt.getKey().equals(AppPreferences.PinAppearance.getIdentifier());
       if (update) {
         for (Project proj : Projects.getOpenProjects()) proj.getFrame().repaint();
