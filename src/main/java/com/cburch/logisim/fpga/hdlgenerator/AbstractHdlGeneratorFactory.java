@@ -430,18 +430,18 @@ public class AbstractHdlGeneratorFactory implements HdlGeneratorFactory {
               final var clockIndex = activeLow ? ClockHdlGeneratorFactory.NEGATIVE_EDGE_TICK_INDEX : ClockHdlGeneratorFactory.POSITIVE_EDGE_TICK_INDEX;
               result.put(myPorts.getTickName(port), LineBuffer.formatHdl("{{1}}{{<}}{{2}}{{>}}", clockNetName, clockIndex));
             }
-            result.put(HdlPorts.CLOCK, LineBuffer
+            result.put(port, LineBuffer
                 .formatHdl("{{1}}{{<}}{{2}}{{>}}", clockNetName, ClockHdlGeneratorFactory.GLOBAL_CLOCK_INDEX));
           } else if (!hasClock) {
             result.put(myPorts.getTickName(port), Hdl.zeroBit());
-            result.put(HdlPorts.CLOCK, Hdl.zeroBit());
+            result.put(port, Hdl.zeroBit());
           } else {
             result.put(myPorts.getTickName(port), Hdl.oneBit());
             if (!gatedClock) {
-              result.put(HdlPorts.CLOCK, LineBuffer
+              result.put(port, LineBuffer
                   .formatHdl("{{1}}{{<}}{{2}}{{>}}", clockNetName, ClockHdlGeneratorFactory.DERIVED_CLOCK_INDEX));
             } else {
-              result.put(HdlPorts.CLOCK, Hdl.getNetName(componentInfo, compPinId, true, nets));
+              result.put(port, Hdl.getNetName(componentInfo, compPinId, true, nets));
             }
           }
         } else if (myPorts.isFixedMapped(port)) {

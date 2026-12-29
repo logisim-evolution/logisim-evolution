@@ -22,8 +22,8 @@ public class Ttl7474HdlGenerator extends AbstractHdlGeneratorFactory {
   public Ttl7474HdlGenerator() {
     super();
     myWires
-        .addWire("state1", 1)
-        .addWire("state2", 1)
+        .addRegister("state1", 1)
+        .addRegister("state2", 1)
         .addWire("next1", 1)
         .addWire("next2", 1);
     myPorts
@@ -52,8 +52,8 @@ public class Ttl7474HdlGenerator extends AbstractHdlGeneratorFactory {
       contents.empty().addVhdlKeywords().add("""
             Q1  <= state1;
             nQ1 <= {{not}}(state1);
-            Q2  <= state1;
-            nQ2 <= {{not}}(state1);
+            Q2  <= state2;
+            nQ2 <= {{not}}(state2);
 
             next1 <= D1 {{when}} {{tick1}}='1' {{else}} state1;
             next2 <= D2 {{when}} {{tick2}}='1' {{else}} state2;
@@ -80,8 +80,8 @@ public class Ttl7474HdlGenerator extends AbstractHdlGeneratorFactory {
           assign nQ1   = ~state1;
           assign Q2    = state2;
           assign nQ2   = ~state2;
-          assign next1 = tick1 == 1 ? D1 : state1;
-          assign next2 = tick2 == 1 ? D2 : state2;
+          assign next1 = {{tick1}} == 1 ? D1 : state1;
+          assign next2 = {{tick2}} == 1 ? D2 : state2;
 
           always @(posedge {{CLK1}} or negedge nCLR1 or negedge nPRE1)
           begin

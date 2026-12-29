@@ -3,6 +3,9 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed the generated VHDL/Verilog of the TTL chips with two clocks (7474, 7476, 74107, 74393,
+    74594 and 74595) not compiling or leaving the second clock open, the second flip-flop of the 7474
+    in VHDL, and the clock of the 744094 not being connected [#3332] (@victor-studios).
   * Fixed a visual bug for Transmission Gate where the n-gate lead lights up according to the value of the p-gate instead
     [#3327] (@GNick06).
   * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
