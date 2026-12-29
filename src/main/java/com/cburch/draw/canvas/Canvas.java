@@ -84,13 +84,15 @@ public class Canvas extends JComponent {
   }
 
   protected void paintBackground(Graphics g) {
+    // Clear before enabling antialiasing: an antialiased clearRect() of the whole canvas falls back
+    // to slow software blending on Linux (XRender).
+    g.clearRect(0, 0, getWidth(), getHeight());
     if (AppPreferences.AntiAliassing.getBoolean()) {
       final var g2 = (Graphics2D) g;
       g2.setRenderingHint(
           RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
       g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     }
-    g.clearRect(0, 0, getWidth(), getHeight());
   }
 
   @Override
