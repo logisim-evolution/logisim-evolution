@@ -42,7 +42,7 @@ class Clipboard {
 
   static final DataFlavor COMPONENTS_FLAVOR =
       new DataFlavor(
-          "application/x-logisim-evolution-components; class=java.io.InputStream",
+          "application/x-logisim-circuit; class=java.io.InputStream",
           "Logisim-evolution components");
 
   private static final Logger logger = LoggerFactory.getLogger(Clipboard.class);
