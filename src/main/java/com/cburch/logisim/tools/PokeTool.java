@@ -14,6 +14,7 @@ import static com.cburch.logisim.tools.Strings.S;
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitEvent;
 import com.cburch.logisim.circuit.CircuitListener;
+import com.cburch.logisim.circuit.CircuitState;
 import com.cburch.logisim.circuit.RadixOption;
 import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.circuit.WireSet;
@@ -22,8 +23,10 @@ import com.cburch.logisim.comp.ComponentDrawContext;
 import com.cburch.logisim.comp.ComponentUserEvent;
 import com.cburch.logisim.data.AttributeSet;
 import com.cburch.logisim.data.Location;
+import com.cburch.logisim.data.Value;
 import com.cburch.logisim.gui.main.Canvas;
 import com.cburch.logisim.prefs.AppPreferences;
+import javax.swing.SwingUtilities;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -182,6 +185,10 @@ public class PokeTool extends Tool {
     if (pokeCaret != null) {
       pokeCaret.keyPressed(e);
       canvas.getProject().repaintCanvas();
+    } else if (e.getKeyCode() == KeyEvent.VK_ESCAPE && e.isShiftDown()) {
+      canvas.clearHighlightedNets();
+      canvas.setHighlightedWires(WireSet.EMPTY);
+      canvas.getProject().repaintCanvas();
     }
   }
 
@@ -238,6 +245,18 @@ public class PokeTool extends Tool {
         if (pokeCaret != null) break;
 
         if (c instanceof Wire wire) {
+          if (e.isShiftDown()) {
+            final CircuitState state = canvas.getCircuitState();
+            final Value wireValue = state == null ? Value.NIL : state.getValue(wire.getEnd0());
+
+            // Skip toggling when the signal state color overrides any net highlight
+            if (!wireValue.isErrorValue() && wireValue != Value.NIL && wireValue != Value.UNKNOWN) {
+              final boolean isReverse = SwingUtilities.isRightMouseButton(e);
+              canvas.toggleHighlightedNet(state, wire, isReverse);
+              dirty = true;
+            }
+            break;
+          }
           final var caret = new WireCaret(canvas, wire, x, y, canvas.getProject().getOptions().getAttributeSet());
           setPokedComponent(circ, c, caret);
           canvas.setHighlightedWires(circ.getWireSet((Wire) c));
