@@ -9,6 +9,7 @@
 
 package com.cburch.logisim.gui.main;
 
+import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitEvent;
 import com.cburch.logisim.circuit.CircuitListener;
 import com.cburch.logisim.comp.Component;
@@ -172,6 +173,28 @@ public class Selection extends SelectionBase {
     super.print();
   }
 
+  /** Replaces the current selection by a saved one, floating what is not part of the circuit. */
+  void restore(SelectionSave save, Circuit circuit) {
+    lifted.clear();
+    selected.clear();
+    for (int i = 0; i < 2; i++) {
+      Component[] cs;
+      if (i == 0) cs = save.getFloatingComponents();
+      else cs = save.getAnchoredComponents();
+
+      if (cs != null) {
+        for (final var c : cs) {
+          if (circuit.contains(c)) {
+            selected.add(c);
+          } else {
+            lifted.add(c);
+          }
+        }
+      }
+    }
+    fireSelectionChanged();
+  }
+
   public interface Listener {
     void selectionChanged(Selection.Event event);
   }
@@ -244,24 +267,7 @@ public class Selection extends SelectionBase {
         final var act = (Action) event.getData();
         final var save = savedSelections.get(act);
         if (save != null) {
-          lifted.clear();
-          selected.clear();
-          for (int i = 0; i < 2; i++) {
-            Component[] cs;
-            if (i == 0) cs = save.getFloatingComponents();
-            else cs = save.getAnchoredComponents();
-
-            if (cs != null) {
-              for (final var c : cs) {
-                if (circ.contains(c)) {
-                  selected.add(c);
-                } else {
-                  lifted.add(c);
-                }
-              }
-            }
-          }
-          fireSelectionChanged();
+          restore(save, circ);
         }
       }
     }
