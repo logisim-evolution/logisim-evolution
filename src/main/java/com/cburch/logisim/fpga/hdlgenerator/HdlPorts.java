@@ -67,6 +67,8 @@ public class HdlPorts {
     }
 
     int getNrOfBits(AttributeSet attrs) {
+      // the number of bits of a clock holds its clock number, the clock itself is always one bit
+      if (isClock) return 1;
       if (mySinglePinException) {
         if (!attrs.containsAttribute(myBitWidthAttribute))
           throw new IllegalArgumentException("Bitwidth attribute not found");

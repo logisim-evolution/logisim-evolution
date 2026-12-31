@@ -24,12 +24,15 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ThemeColorPreferenceTest {
   private final Preferences preferences = AppPreferences.getPrefs();
   private final String originalLookAndFeel = AppPreferences.LookAndFeel.get();
-  // Keep preference keys within Preferences.MAX_KEY_LENGTH even for the longest nanoTime value.
-  private final String lightTheme = "Light-" + System.nanoTime();
-  private final String darkTheme = "Dark-" + System.nanoTime();
+  // An unsigned base-36 long takes at most 13 characters, keeping both names below 20.
+  private final String themeSuffix = Long.toUnsignedString(System.nanoTime(), 36);
+  private final String lightTheme = "Light-" + themeSuffix;
+  private final String darkTheme = "Dark-" + themeSuffix;
   // Longer than Preferences.MAX_KEY_LENGTH allows once prefix, ".defaults." and a long
   // color identifier are added; regression test for the startup crash in #3297.
-  private final String longTheme = "SolarizedLightThemeDarklafLookAndFeel-" + System.nanoTime();
+  private final String longTheme = "SolarizedLightThemeDarklafLookAndFeel-" + themeSuffix;
+  private final String compactedLongTheme =
+      longTheme.substring(0, 12) + "-" + String.format("%08x", longTheme.hashCode());
 
   @AfterEach
   void restorePreferences() throws Exception {
@@ -37,7 +40,7 @@ class ThemeColorPreferenceTest {
     AppPreferences.applyThemeColors();
     removeThemePreferences(lightTheme);
     removeThemePreferences(darkTheme);
-    removeThemePreferences(longTheme.substring(0, 12));
+    removeThemePreferences(compactedLongTheme);
     preferences.flush();
   }
 
@@ -97,6 +100,9 @@ class ThemeColorPreferenceTest {
     // IllegalArgumentException ("Key too long") from Preferences.putInt.
     AppPreferences.LookAndFeel.set(longTheme);
     assertEquals(AppPreferences.DARK_GRID_BG_COLOR, AppPreferences.GRID_BG_COLOR.get());
+    assertEquals(
+        AppPreferences.DARK_GRID_BG_COLOR,
+        preferences.getInt(defaultKey(compactedLongTheme), Integer.MIN_VALUE));
     AppPreferences.GRID_BG_COLOR.set(customColor);
 
     AppPreferences.LookAndFeel.set(lightTheme);

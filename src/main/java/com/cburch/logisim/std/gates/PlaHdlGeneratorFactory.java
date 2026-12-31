@@ -36,8 +36,9 @@ public class PlaHdlGeneratorFactory extends AbstractHdlGeneratorFactory {
     final var s = new StringBuilder();
     s.append(b.length);
     s.append("'b");
-    for (final var c : b) {
-      s.append(c == '0' || c == '1' ? c : '?');
+    // b[0] is the least significant bit, so it goes last in the literal.
+    for (var i = b.length - 1; i >= 0; i--) {
+      s.append(b[i] == '0' || b[i] == '1' ? b[i] : '?');
     }
     return s.toString();
   }
@@ -68,14 +69,18 @@ public class PlaHdlGeneratorFactory extends AbstractHdlGeneratorFactory {
         contents.add("{{1}}{{2}};", leader, zeros(outSz));
       }
     } else {
-      contents.add("casez (index)");
+      // result is declared as an output wire, so the case statement drives a local reg.
+      contents.add("reg [{{1}}:0] s_result;", outSz - 1)
+          .add("always @(*)")
+          .add("  casez (index)");
 
       for (var r : tt.rows()) {
-        contents.add("  {{1}}: result = {{2}};", verilogBits(r.inBits), verilogBits(r.outBits));
+        contents.add("    {{1}}: s_result = {{2}};", verilogBits(r.inBits), verilogBits(r.outBits));
       }
 
-      contents.add("  default: result = {{1}}'0;", tt.outSize());
-      contents.add("endcase");
+      contents.add("    default: s_result = {{1}}'b0;", outSz)
+          .add("  endcase")
+          .add("assign result = s_result;");
     }
     return contents.empty();
   }

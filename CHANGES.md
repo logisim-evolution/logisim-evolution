@@ -5,8 +5,18 @@
 * @dev (????-??-??)
   * Fixed redo of a paste or duplicate not bringing the components back when they had not been placed
     yet [#3308] (@AstralunaProject).
+  * Fixed the generated VHDL/Verilog of the TTL chips with two clocks (7474, 7476, 74107, 74393,
+    74594 and 74595) not compiling or leaving the second clock open, the second flip-flop of the 7474
+    in VHDL, and the clock of the 744094 not being connected [#3332] (@victor-studios).
+  * Fixed a visual bug for Transmission Gate where the n-gate lead lights up according to the value of the p-gate instead
+    [#3327] (@GNick06).
+  * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
+    (@inj-src).
+  * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).
   * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
     invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
+  * Fixed the generated Verilog of the PLA not compiling and having the bits of its input
+    patterns and outputs reversed [#3316] (@erendirek).
   * Fixed Combinational Analysis expressions skipping the character after a bracketed subscript:
     `a[1]+c` was read as `a[1] c`, and `a[1]` at the end of an expression failed with an exception
     [#3311] (@AurkoDatta).
@@ -44,6 +54,7 @@
   * Corrected misleading Japanese component labels and added missing Japanese UI translations [#3253] (@kawanami).
   * Fixed the VGA and JTAG UART components treating an unchanged address or IRQ threshold above 127
     as a change, which cleared the VGA display [#3249] (@AbiXnash).
+  * Added English reference pages and help entries for the BFH mega functions library [#34].
   * Fixed component icons that don't follow `component icon color` setting [#3270] (@juli-99).
 
 * v5.1.0 (2026-11-26)

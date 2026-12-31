@@ -124,7 +124,7 @@ public class TransmissionGate extends InstanceFactory {
     Color platform = gate0;
     if (!isGhost && painter.getShowState()) {
       gate0 = painter.getPortValue(GATE0).getColor();
-      gate1 = painter.getPortValue(GATE0).getColor();
+      gate1 = painter.getPortValue(GATE1).getColor();
       input = painter.getPortValue(INPUT).getColor();
       output = painter.getPortValue(OUTPUT).getColor();
       platform = computeOutput(painter).getColor();
