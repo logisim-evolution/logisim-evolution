@@ -9,6 +9,7 @@
 
 package com.cburch.logisim.gui.icons;
 
+import com.cburch.logisim.util.ColorUtil;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.font.TextLayout;
@@ -17,6 +18,7 @@ public class ButtonIcon extends BaseIcon {
 
   @Override
   protected void paintIcon(Graphics2D g2) {
+    final var iconColor = g2.getColor();
     final int state = 0;
 
     final var wh = scale(12);
@@ -26,7 +28,7 @@ public class ButtonIcon extends BaseIcon {
     final int[] ypos = {y, y, scale(14), scale(14)};
     g2.setColor(Color.LIGHT_GRAY);
     g2.fillPolygon(xpos, ypos, 4);
-    g2.setColor(Color.BLACK);
+    g2.setColor(iconColor);
     g2.drawPolygon(xpos, ypos, 4);
     x = wh + scale(state);
     y = scale(state);
@@ -34,17 +36,16 @@ public class ButtonIcon extends BaseIcon {
     final int[] ypos1 = {y, y + wh, scale(14), scale(3)};
     g2.setColor(Color.LIGHT_GRAY);
     g2.fillPolygon(xpos1, ypos1, 4);
-    g2.setColor(Color.BLACK);
+    g2.setColor(iconColor);
     g2.drawPolygon(xpos1, ypos1, 4);
-    g2.setColor(Color.WHITE);
+    g2.setColor(ColorUtil.getComplementaryBlackWhite(iconColor));
     g2.fillRect(scale(state), scale(state), wh, wh);
-    g2.setColor(Color.BLACK);
+    g2.setColor(iconColor);
     g2.drawRect(scale(state), scale(state), wh, wh);
 
     final var s = "B";
     final var f = g2.getFont().deriveFont((float) wh);
     final var t = new TextLayout(s, f, g2.getFontRenderContext());
-    g2.setColor(Color.BLUE);
     final var center = scale(state) + wh / 2;
     t.draw(
         g2,

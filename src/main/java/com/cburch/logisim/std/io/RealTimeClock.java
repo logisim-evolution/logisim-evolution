@@ -15,11 +15,13 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.lang.ref.WeakReference;
 import java.time.ZonedDateTime;
 
 import javax.swing.Timer;
 
-import com.cburch.logisim.circuit.Simulator;
+import com.cburch.logisim.circuit.CircuitState;
+import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeOption;
 import com.cburch.logisim.data.AttributeSet;
@@ -28,12 +30,13 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.gui.icons.RealTimeClockIcon;
 import com.cburch.logisim.instance.Instance;
-import com.cburch.logisim.instance.InstanceComponent;
 import com.cburch.logisim.instance.InstanceData;
 import com.cburch.logisim.instance.InstanceFactory;
 import com.cburch.logisim.instance.InstancePainter;
 import com.cburch.logisim.instance.InstanceState;
+import com.cburch.logisim.instance.InstanceStateImpl;
 import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
@@ -81,35 +84,93 @@ public class RealTimeClock extends InstanceFactory {
           SIZE_MEDIUM,
         });
     setFacingAttribute(StdAttr.FACING);
-    setIconName("realtimeclock.gif");
+    setIcon(new RealTimeClockIcon());
   }
 
-  private static class TimeState implements InstanceData, Cloneable, ActionListener {
+  static final int UPDATE_INTERVAL_MS = 10;
 
+  /**
+   * Keeps the clock's output current by re-running it in its own circuit state every {@link
+   * #UPDATE_INTERVAL_MS}.
+   *
+   * <p>A running {@link Timer} is reachable from Swing's timer queue, so the state only holds weak
+   * references to the circuit state and component. The timer stops for good once either is gone or
+   * this state is no longer the clock's data (after a reset, a removal or a replacement). It pauses
+   * while its circuit state is not the one being simulated, such as the copy used for a test
+   * vector, and the next propagation of the clock in that state resumes it.
+   */
+  static final class TimeState implements InstanceData, ActionListener {
+
+    private final WeakReference<CircuitState> circuitState;
+    private final WeakReference<Component> component;
     private final Timer timer;
-    private InstanceComponent component;
-    private Simulator simulator;
 
-    public TimeState(InstanceState state) {
-      component = state.getInstance().getComponent();;
-      simulator = state.getProject().getSimulator();
-      timer = new Timer(10, this);
-      timer.start();
+    TimeState(CircuitState circuitState, Component component) {
+      this.circuitState = new WeakReference<>(circuitState);
+      this.component = new WeakReference<>(component);
+      if (circuitState == null || component == null) {
+        timer = null;
+      } else {
+        timer = new Timer(UPDATE_INTERVAL_MS, this);
+        timer.start();
+      }
     }
 
+    /**
+     * A circuit state hands the data of a replaced component (moved, or an attribute changed) to
+     * its replacement, so the state is only reused when both still match.
+     */
+    boolean belongsTo(CircuitState state, Component comp) {
+      return state != null && circuitState.get() == state && component.get() == comp;
+    }
+
+    boolean isRunning() {
+      return timer != null && timer.isRunning();
+    }
+
+    void stop() {
+      if (timer != null) timer.stop();
+    }
+
+    void resume() {
+      if (timer != null && !timer.isRunning()) timer.start();
+    }
+
+    /**
+     * A copied circuit state must not share this timer, which updates the original state. The copy
+     * starts its own timer the first time it propagates the clock.
+     */
     @Override
     public Object clone() {
-      try {
-        return super.clone();
-      } catch (CloneNotSupportedException e) {
-        return null;
-      }
+      return new TimeState(null, null);
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
-      component.fireInvalidated();
-      if (simulator != null) simulator.nudge();
+      final var state = circuitState.get();
+      final var comp = component.get();
+      if (state == null || comp == null || state.getData(comp) != this) {
+        stop();
+        return;
+      }
+      // A circuit state stays reachable as long as its circuit, so a copy that is no longer used
+      // would keep this timer running. Pause instead; marking the clock dirty below makes the next
+      // propagation of this state run the clock, which resumes the timer.
+      if (!isSimulated(state)) stop();
+      // Only this clock's output changes, so run it again in its own circuit state. Do not fire a
+      // component invalidation here: every listener of the circuit reacts to it, and the canvas
+      // recomputes the bounds of all components and repaints the whole circuit, bypassing its
+      // repaint throttling, on every tick.
+      state.markComponentAsDirty(comp);
+      // Checked again after marking, in case the state became the simulated one meanwhile.
+      if (isSimulated(state)) state.getProject().getSimulator().nudge();
+    }
+
+    private static boolean isSimulated(CircuitState state) {
+      final var proj = state.getProject();
+      final var simulator = proj == null ? null : proj.getSimulator();
+      final var current = simulator == null ? null : simulator.getCircuitState();
+      return current != null && current.getPropagator() == state.getPropagator();
     }
   }
 
@@ -208,10 +269,16 @@ public class RealTimeClock extends InstanceFactory {
 
   @Override
   public void propagate(InstanceState state) {
-    TimeState timeState = (TimeState) state.getData();
-    if (timeState == null) {
-      timeState = new TimeState(state);
-      state.setData(timeState);
+    final var circuitState =
+        state instanceof InstanceStateImpl impl ? impl.getCircuitState() : null;
+    final var component = state.getInstance().getComponent();
+    final var timeState = state.getData() instanceof TimeState data ? data : null;
+    if (timeState == null
+        || (circuitState != null && !timeState.belongsTo(circuitState, component))) {
+      if (timeState != null) timeState.stop();
+      state.setData(new TimeState(circuitState, component));
+    } else {
+      timeState.resume();
     }
 
     var timeType = state.getAttributeValue(TIME_TYPE);

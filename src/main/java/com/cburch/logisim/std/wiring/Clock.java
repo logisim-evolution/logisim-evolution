@@ -22,6 +22,7 @@ import com.cburch.logisim.data.BitWidth;
 import com.cburch.logisim.data.Bounds;
 import com.cburch.logisim.data.Direction;
 import com.cburch.logisim.data.Value;
+import com.cburch.logisim.gui.icons.ClockIcon;
 import com.cburch.logisim.instance.Instance;
 import com.cburch.logisim.instance.InstanceData;
 import com.cburch.logisim.instance.InstanceFactory;
@@ -34,13 +35,12 @@ import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.tools.key.DirectionConfigurator;
 import com.cburch.logisim.util.GraphicsUtil;
-import com.cburch.logisim.util.IconsUtil;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
-import javax.swing.Icon;
+import java.util.Map;
 
 public class Clock extends InstanceFactory {
   /**
@@ -163,7 +163,11 @@ public class Clock extends InstanceFactory {
 
   public static final Clock FACTORY = new Clock();
 
-  private static final Icon toolIcon = IconsUtil.getIcon("clock.gif");
+  private static final Map<Direction, ClockIcon> ICONS = Map.of(
+      Direction.EAST, new ClockIcon(Direction.EAST),
+      Direction.WEST, new ClockIcon(Direction.WEST),
+      Direction.NORTH, new ClockIcon(Direction.NORTH),
+      Direction.SOUTH, new ClockIcon(Direction.SOUTH));
 
   public Clock() {
     super(_ID, S.getter("clockComponent"), new ClockHdlGeneratorFactory());
@@ -229,30 +233,8 @@ public class Clock extends InstanceFactory {
   //
   @Override
   public void paintIcon(InstancePainter painter) {
-    Graphics g = painter.getGraphics();
-    if (toolIcon != null) {
-      toolIcon.paintIcon(painter.getDestination(), g, 2, 2);
-    } else {
-      g.drawRect(4, 4, 13, 13);
-      g.setColor(Value.FALSE.getColor());
-      g.drawPolyline(new int[] {6, 6, 10, 10, 14, 14}, new int[] {10, 6, 6, 14, 14, 10}, 6);
-    }
-
-    Direction dir = painter.getAttributeValue(StdAttr.FACING);
-    int pinx = 15;
-    int piny = 8;
-    if (dir == Direction.EAST) { // keep defaults
-    } else if (dir == Direction.WEST) {
-      pinx = 3;
-    } else if (dir == Direction.NORTH) {
-      pinx = 8;
-      piny = 3;
-    } else if (dir == Direction.SOUTH) {
-      pinx = 8;
-      piny = 15;
-    }
-    g.setColor(Value.TRUE.getColor());
-    g.fillOval(pinx, piny, 3, 3);
+    final var facing = painter.getAttributeValue(StdAttr.FACING);
+    ICONS.get(facing).paintIcon(painter.getDestination(), painter.getGraphics(), 2, 2);
   }
 
   private void paintNewShape(

@@ -16,16 +16,25 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.cburch.logisim.data.AttributeSet;
+import com.cburch.logisim.data.Location;
+import com.cburch.logisim.fpga.designrulecheck.Net;
 import com.cburch.logisim.fpga.designrulecheck.Netlist;
 import com.cburch.logisim.fpga.designrulecheck.SimpleDrcContainer;
+import com.cburch.logisim.fpga.designrulecheck.netlistComponent;
 import com.cburch.logisim.fpga.gui.FpgaReportTabbedPane;
 import com.cburch.logisim.fpga.gui.Reporter;
 import com.cburch.logisim.instance.Port;
+import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
+import com.cburch.logisim.std.memory.Register;
+import com.cburch.logisim.std.memory.RegisterHdlGeneratorFactory;
 import com.cburch.logisim.util.LocaleManager;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class AbstractHdlGeneratorFactoryTest {
@@ -33,6 +42,41 @@ class AbstractHdlGeneratorFactoryTest {
   @AfterEach
   void detachReporterGui() {
     Reporter.report.setGuiLogger(null);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {HdlGeneratorFactory.VHDL, HdlGeneratorFactory.VERILOG})
+  void levelSensitiveRegistersShareTheNonInvertedClock(String hdlType) {
+    final var originalHdlType = AppPreferences.HdlType.get();
+    try {
+      AppPreferences.HdlType.set(hdlType);
+      final var netlist = mock(Netlist.class);
+      final var clock = new Net();
+      final var hierarchy = List.of("main");
+      when(netlist.getCurrentHierarchyLevel()).thenReturn(hierarchy);
+      when(netlist.getClockSourceId(hierarchy, clock, (byte) 0)).thenReturn(3);
+
+      final var factory = new Register();
+      final var generator = new RegisterHdlGeneratorFactory();
+      final var expectedClock =
+          HdlGeneratorFactory.VHDL.equals(hdlType) ? "logisimClockTree3(0)" : "logisimClockTree3[0]";
+      for (final var trigger : List.of(StdAttr.TRIG_HIGH, StdAttr.TRIG_LOW)) {
+        final var attrs = factory.createAttributeSet();
+        attrs.setValue(StdAttr.TRIGGER, trigger);
+        final var register =
+            new netlistComponent(factory.createComponent(Location.create(100, 100, true), attrs));
+        register.getEnd(Register.CK).get((byte) 0).setParentNet(clock, (byte) 0);
+
+        final var ports = generator.getPortMap(netlist, register);
+        assertEquals(expectedClock, ports.get(HdlPorts.CLOCK));
+        assertEquals(Hdl.oneBit(), ports.get(HdlPorts.TICK));
+        assertEquals(
+            trigger == StdAttr.TRIG_HIGH ? "0" : "1",
+            generator.getParameterMap(attrs).get("invertClock"));
+      }
+    } finally {
+      AppPreferences.HdlType.set(originalHdlType);
+    }
   }
 
   @Test

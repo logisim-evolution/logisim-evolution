@@ -36,6 +36,7 @@ import com.cburch.logisim.instance.Port;
 import com.cburch.logisim.instance.StdAttr;
 import com.cburch.logisim.prefs.AppPreferences;
 import com.cburch.logisim.proj.Project;
+import com.cburch.logisim.std.io.extra.PlaIcon;
 import com.cburch.logisim.tools.MenuExtender;
 import com.cburch.logisim.util.GraphicsUtil;
 import java.awt.Color;
@@ -181,7 +182,7 @@ class Pla extends InstanceFactory {
 
   public Pla() {
     super(_ID, S.getter("PLA"), new PlaHdlGeneratorFactory(), true);
-    setIconName("pla.gif");
+    setIcon(new PlaIcon());
     setFacingAttribute(StdAttr.FACING);
   }
 
