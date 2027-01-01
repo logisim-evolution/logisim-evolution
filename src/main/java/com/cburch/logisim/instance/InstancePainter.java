@@ -190,6 +190,16 @@ public class InstancePainter implements InstanceState {
         : Value.UNKNOWN;
   }
 
+  public Color getPortColor(int portIndex, Value value) {
+    if (comp == null || portIndex < 0 || portIndex >= comp.getEnds().size())
+      return Value.multiColor;
+    return context.getPinColor(comp.getEnd(portIndex).getLocation(), value);
+  }
+
+  public Color getPortColor(int portIndex) {
+    return getPortColor(portIndex, getPortValue(portIndex));
+  }
+
   //
   // methods related to the circuit state
   //

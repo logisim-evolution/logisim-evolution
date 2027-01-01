@@ -196,7 +196,7 @@ class ControlledBuffer extends InstanceFactory {
       pt1 = pt0.translate(face, 0, -6);
     }
     if (painter.getShowState()) {
-      g.setColor(painter.getPortValue(2).getColor());
+      g.setColor(painter.getPortColor(2));
     }
     g.drawLine(pt0.getX(), pt0.getY(), pt1.getX(), pt1.getY());
 

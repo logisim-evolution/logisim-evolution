@@ -10,6 +10,9 @@
 package com.cburch.logisim.gui.main;
 
 import com.cburch.logisim.circuit.Circuit;
+import com.cburch.logisim.circuit.CircuitState;
+import com.cburch.logisim.circuit.NetHighlights;
+import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.circuit.WireSet;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.comp.ComponentDrawContext;
@@ -26,6 +29,8 @@ import java.awt.Graphics2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 class CanvasPainter implements PropertyChangeListener {
@@ -36,6 +41,7 @@ class CanvasPainter implements PropertyChangeListener {
   private Component haloedComponent = null;
   private Circuit haloedCircuit = null;
   private WireSet highlightedWires = WireSet.EMPTY;
+  private final Map<CircuitState, NetHighlights> netHighlightsByState = new HashMap<>();
 
   CanvasPainter(Canvas canvas) {
     this.canvas = canvas;
@@ -139,6 +145,7 @@ class CanvasPainter implements PropertyChangeListener {
     final var circState = proj.getCircuitState();
     final var context = new ComponentDrawContext(canvas, circ, circState, base, g, false);
     context.setHighlightedWires(highlightedWires);
+    context.setHighlightedNets(netHighlightsByState.get(circState));
     circ.draw(context, hidden);
     if (!(proj.getTool() instanceof PokeTool)) {
       sel.draw(context, hidden);
@@ -241,5 +248,17 @@ class CanvasPainter implements PropertyChangeListener {
   //
   void setHighlightedWires(WireSet value) {
     highlightedWires = value == null ? WireSet.EMPTY : value;
+  }
+
+  void toggleHighlightedNet(CircuitState state, Wire wire, boolean isReverse) {
+    NetHighlights.toggleHierarchy(netHighlightsByState, state, wire, isReverse);
+  }
+
+  void clearHighlightedNets() {
+    netHighlightsByState.clear();
+  }
+
+  void clearHighlightedNetsForCircuit(Circuit circ) {
+    netHighlightsByState.keySet().removeIf(s -> s.getCircuit() == circ);
   }
 }

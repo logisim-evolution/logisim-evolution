@@ -475,16 +475,20 @@ public final class Value {
   }
 
   public Color getColor() {
+    return getColor(falseColor, trueColor, multiColor);
+  }
+
+  public Color getColor(Color lowColor, Color highColor, Color busColor) {
     if (error != 0) {
       return errorColor;
     } else if (width == 0) {
       return nilColor;
     } else if (width == 1) {
       if (this == UNKNOWN) return unknownColor;
-      else if (this == TRUE) return trueColor;
-      else return falseColor;
+      else if (this == TRUE) return highColor;
+      else return lowColor;
     } else {
-      return multiColor;
+      return busColor;
     }
   }
 
