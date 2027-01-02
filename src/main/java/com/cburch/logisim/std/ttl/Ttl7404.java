@@ -32,7 +32,7 @@ public class Ttl7404 extends AbstractTtlGate {
     @Override
     public LineBuffer getLogicFunction(int index) {
       return LineBuffer.getHdlBuffer()
-          .add("{{assign}}gateO{{1}}{{assign}}{{not}}(gateA{{1}});", index);
+          .add("{{assign}}gateO{{1}}{{=}}{{not}}(gateA{{1}});", index);
     }
   }
 
