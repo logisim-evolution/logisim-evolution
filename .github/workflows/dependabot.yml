@@ -11,26 +11,18 @@
 name: Dependabot
 
 on:
-  issues:
-    types:
-      - opened
-      - edited
-      - reopened
-  pull_request_target:
-    types:
-      - opened
-      - edited
-      - reopened
-      # Makes sure we always add status check for PRs. Useful only if
-      # this action is required to pass before merging. Can be removed
-      # otherwise.
-      - synchronize
-
-  # Schedule a daily check. Useful if you reference cross-repository
-  # issues or pull requests. Can be removed otherwise.
+  # Run on a daily schedule in the base repository context with a write token.
+  # Issue and pull_request_target triggers were removed because pull_request_target
+  # is blocked by default on public repositories and fork PRs receive a read-only token.
   schedule:
     #        m h dom mon dow
-    - cron: '0 0 * * *'
+    - cron: "0 0 * * *"
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  statuses: write
 
 jobs:
   check:
