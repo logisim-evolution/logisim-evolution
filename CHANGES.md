@@ -3,6 +3,7 @@
 # Changes #
 
 * @dev (????-??-??)
+  * Fixed a race in PrefMonitorStringOpts that could undo preference changes (@Y1X1n).
   * Fixed the generated VHDL/Verilog of the TTL chips with two clocks (7474, 7476, 74107, 74393,
     74594 and 74595) not compiling or leaving the second clock open, the second flip-flop of the 7474
     in VHDL, and the clock of the 744094 not being connected [#3332] (@victor-studios).
