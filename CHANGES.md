@@ -12,6 +12,8 @@
   * Fixed the circuit appearance editor being very slow to redraw on Linux when antialiasing is on
     (@inj-src).
   * Fixed "don't care" digits (`x`) of a 64-bit test vector column being read as 0 [#3322] (@Miaoutch).
+  * Fixed redo after undoing a paste: the pasted components now come back instead of
+    disappearing [#3308] (@yashnimde-ship-it).
   * Fixed an exception when loading a "v3.0 hex bytes addressed" memory image that contains an
     invalid hex digit: it is now reported as a warning [#3313] (@Miaoutch).
   * Fixed the generated Verilog of the PLA not compiling and having the bits of its input
