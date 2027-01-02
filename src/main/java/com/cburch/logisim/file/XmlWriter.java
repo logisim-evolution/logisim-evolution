@@ -39,9 +39,11 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.StringWriter;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -224,6 +226,69 @@ final class XmlWriter {
     out.flush();
   }
 
+  /**
+   * Encodes a set of components (for example the current selection) as a stand-alone XML
+   * fragment, so they can be put on the system clipboard and pasted into another project.
+   */
+  static String writeComponents(LogisimFile file, LibraryLoader loader, Collection<Component> comps)
+      throws ParserConfigurationException, TransformerException {
+    final var doc = XmlUtil.getHardenedBuilderFactory().newDocumentBuilder().newDocument();
+    final var context = new XmlWriter(file, doc, loader);
+    doc.appendChild(context.fromComponents(comps));
+
+    final var tf = TransformerFactory.newInstance().newTransformer();
+    tf.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
+    final var out = new StringWriter();
+    tf.transform(new DOMSource(doc), new StreamResult(out));
+    return out.toString();
+  }
+
+  Element fromComponents(Collection<Component> comps) {
+    final var ret = doc.createElement(XmlClipboard.ROOT_ELEMENT);
+    ret.setAttribute("source", BuildInfo.version.toString());
+
+    for (final var comp : comps) {
+      if (comp instanceof Wire wire) {
+        ret.appendChild(fromWire(wire, null));
+        continue;
+      }
+      final var lib = findLibraryForClipboard(comp.getFactory());
+      String libName = null;
+      if (lib == null) {
+        // Refers to a library that is not declared, so pasting reports the component as missing.
+        libName = "unknown";
+      } else if (lib != file) {
+        libName = libs.get(lib);
+        if (libName == null) {
+          // Declare only the libraries the components come from. Their descriptors are what the
+          // reading side uses to find the matching libraries in the target project.
+          libName = Integer.toString(libs.size());
+          libs.put(lib, libName);
+          final var libElt = doc.createElement("lib");
+          libElt.setAttribute("name", libName);
+          libElt.setAttribute("desc", loader.getDescriptor(lib));
+          ret.appendChild(libElt);
+        }
+      }
+      final var elt = fromComponent(comp, libName);
+      if (elt != null) ret.appendChild(elt);
+    }
+    return ret;
+  }
+
+  /**
+   * Finds the library of a copied component. A circuit of a loaded library can be opened and
+   * copied from as well, it may use builtin libraries that the project itself has not loaded.
+   */
+  private Library findLibraryForClipboard(ComponentFactory source) {
+    final var lib = findLibrary(source);
+    if (lib != null) return lib;
+    for (final var builtin : file.getLoader().getBuiltin().getLibraries()) {
+      if (libraryContains(builtin, source)) return builtin;
+    }
+    return null;
+  }
+
   void addAttributeSetContent(Element elt, AttributeSet attrs, AttributeDefaultProvider source, boolean userModifiedOnly) {
     if (attrs == null) return;
     if (source != null && source.isAllDefaultValues(attrs, BuildInfo.version)) return;
@@ -364,6 +429,11 @@ final class XmlWriter {
         return null;
       }
     }
+    return fromComponent(comp, libName);
+  }
+
+  private Element fromComponent(Component comp, String libName) {
+    final var source = comp.getFactory();
     if ("Text".equals(source.getName())) {
       /* check if the text element is empty, in this case we do not save */
       final var value = comp.getAttributeSet().getValue(Text.ATTR_TEXT);
@@ -545,7 +615,7 @@ final class XmlWriter {
     final var ret = doc.createElement("wire");
     ret.setAttribute("from", w.getEnd0().toString());
     ret.setAttribute("to", w.getEnd1().toString());
-    final var pos = circuit.getWireBusWidthPos(w);
+    final var pos = circuit == null ? null : circuit.getWireBusWidthPos(w);
     if (pos != null && pos != Wire.BUS_WIDTH_POS_NONE) {
       ret.setAttribute("buswidthpos", pos.getValue().toString());
     }

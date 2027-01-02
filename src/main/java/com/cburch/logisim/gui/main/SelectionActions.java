@@ -57,8 +57,9 @@ public class SelectionActions {
     return new Delete(sel);
   }
 
-  public static Action copy(Selection sel) {
-    return new Copy(sel);
+  /** Puts the selection on the clipboard. The project does not change, so there is no undo. */
+  public static void copy(Project proj, Selection sel) {
+    Clipboard.set(Clipboard.copyOf(proj, sel, sel.getAttributeSet()));
   }
 
   public static Action cut(Selection sel) {
@@ -120,7 +121,7 @@ public class SelectionActions {
     return null;
   }
 
-  private static HashMap<Component, Component> getReplacementMap(Project proj) {
+  private static HashMap<Component, Component> getReplacementMap(Project proj, Clipboard clip) {
     final var replMap = new HashMap<Component, Component>();
 
     final var file = proj.getLogisimFile();
@@ -128,9 +129,9 @@ public class SelectionActions {
     libs.add(file);
     libs.addAll(file.getLibraries());
 
-    ArrayList<String> dropped = null;
-    final var clip = Clipboard.get();
-    if (clip == null) return null;
+    // Components pasted from another instance whose library is missing here are already gone.
+    ArrayList<String> dropped =
+        clip.getUnresolved().isEmpty() ? null : new ArrayList<>(clip.getUnresolved());
     final var comps = clip.getComponents();
     final var factoryReplacements = new HashMap<ComponentFactory, ComponentFactory>();
     for (final var comp : comps) {
@@ -224,8 +225,11 @@ public class SelectionActions {
   }
 
   public static Action pasteMaybe(Project proj, Selection sel) {
-    final var replacements = getReplacementMap(proj);
-    return new Paste(sel, replacements);
+    final var clip = Clipboard.get(proj);
+    if (clip == null) return null;
+    final var replacements = getReplacementMap(proj, clip);
+    if (replacements == null) return null;
+    return new Paste(sel, clip, replacements);
   }
 
   public static Action translate(Selection sel, int dx, int dy, ReplacementMap repl) {
@@ -308,77 +312,24 @@ public class SelectionActions {
     }
   }
 
-  private static class Copy extends SelectedComponentsAction {
+  /** Deletes the selection after copying it. Undo and redo leave the clipboard alone. */
+  private static class Cut extends Delete {
     private final Selection sel;
-    private Clipboard oldClip;
-    private Clipboard newClip;
-
-    Copy(Selection sel) {
-      this.sel = sel;
-    }
-
-    @Override
-    public void doItFirstTime(Project proj) {
-      oldClip = Clipboard.get();
-      Clipboard.set(sel, sel.getAttributeSet());
-      newClip = Clipboard.get();
-    }
-
-    @Override
-    public String getName() {
-      return S.get("copySelectionAction");
-    }
-
-    @Override
-    public boolean isModification() {
-      return false;
-    }
-
-    @Override
-    public void undo(Project proj) {
-      Clipboard.set(oldClip);
-    }
-
-    @Override
-    public void redo(Project proj) {
-      Clipboard.set(newClip);
-    }
-  }
-
-  private static class Cut extends SelectedComponentsAction {
-    private final Selection sel;
-    private final Action second;
-    private Clipboard oldClip;
-    private Clipboard newClip;
 
     Cut(Selection sel) {
+      super(sel);
       this.sel = sel;
-      second = new Delete(sel);
     }
 
     @Override
     public void doItFirstTime(Project proj) {
-      oldClip = Clipboard.get();
-      Clipboard.set(sel, sel.getAttributeSet());
-      newClip = Clipboard.get();
-      second.doIt(proj);
+      copy(proj, sel);
+      super.doItFirstTime(proj);
     }
 
     @Override
     public String getName() {
       return S.get("cutSelectionAction");
-    }
-
-    @Override
-    public void undo(Project proj) {
-      second.undo(proj);
-      Clipboard.set(oldClip);
-    }
-
-    @Override
-    public void redo(Project proj) {
-      Clipboard.set(newClip);
-      second.doIt(proj);
     }
   }
 
@@ -484,11 +435,13 @@ public class SelectionActions {
 
   private static class Paste extends SelectedComponentsAction {
     private final Selection sel;
+    private final Clipboard clip;
     private final HashMap<Component, Component> componentReplacements;
     private SelectionSave after;
 
-    Paste(Selection sel, HashMap<Component, Component> replacements) {
+    Paste(Selection sel, Clipboard clip, HashMap<Component, Component> replacements) {
       this.sel = sel;
+      this.clip = clip;
       this.componentReplacements = replacements;
     }
 
@@ -510,7 +463,6 @@ public class SelectionActions {
 
     @Override
     public void doItFirstTime(Project proj) {
-      final var clip = Clipboard.get();
       final var circuit = proj.getCurrentCircuit();
       final var xn = new CircuitMutation(circuit);
       final var comps = clip.getComponents();

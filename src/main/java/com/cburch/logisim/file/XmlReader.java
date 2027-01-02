@@ -16,11 +16,13 @@ import com.cburch.logisim.LogisimVersion;
 import com.cburch.logisim.circuit.Circuit;
 import com.cburch.logisim.circuit.CircuitMapInfo;
 import com.cburch.logisim.circuit.Splitter;
+import com.cburch.logisim.circuit.Wire;
 import com.cburch.logisim.circuit.appear.AppearanceSvgReader;
 import com.cburch.logisim.comp.Component;
 import com.cburch.logisim.data.Attribute;
 import com.cburch.logisim.data.AttributeDefaultProvider;
 import com.cburch.logisim.data.AttributeSet;
+import com.cburch.logisim.data.Location;
 import com.cburch.logisim.fpga.data.BoardRectangle;
 import com.cburch.logisim.fpga.data.MapComponent;
 import com.cburch.logisim.generated.BuildInfo;
@@ -1144,6 +1146,58 @@ class XmlReader {
     } catch (ParserConfigurationException ignored) {
     }
     return builder.parse(is);
+  }
+
+  /**
+   * Reads components written by {@link XmlWriter#writeComponents} so they can be pasted into
+   * {@code target}. Libraries are matched by descriptor against the libraries already loaded in
+   * {@code target}, and subcircuits by name; nothing new is loaded into the target project.
+   *
+   * @param unresolved receives the names of components that could not be matched
+   */
+  List<Component> readComponents(InputStream is, LogisimFile target, List<String> unresolved)
+      throws IOException, SAXException {
+    final var root = loadXmlFrom(is).getDocumentElement();
+    if (!XmlClipboard.ROOT_ELEMENT.equals(root.getTagName())) {
+      throw new IOException("Unexpected clipboard content: " + root.getTagName());
+    }
+
+    final var context = new ReadContext(target);
+    final var versionString = root.getAttribute("source");
+    context.sourceVersion =
+        "".equals(versionString) ? BuildInfo.version : LogisimVersion.fromString(versionString);
+
+    final var targetLibs = new HashMap<String, Library>();
+    for (final var lib : target.getLibraries()) {
+      targetLibs.put(loader.getDescriptor(lib), lib);
+    }
+    for (final var libElt : XmlIterator.forChildElements(root, "lib")) {
+      final var lib = targetLibs.get(libElt.getAttribute("desc"));
+      if (lib != null) context.libs.put(libElt.getAttribute("name"), lib);
+    }
+
+    final var comps = new ArrayList<Component>();
+    for (final var wireElt : XmlIterator.forChildElements(root, "wire")) {
+      try {
+        final var from = Location.parse(wireElt.getAttribute("from"));
+        final var to = Location.parse(wireElt.getAttribute("to"));
+        if (!from.equals(to)) comps.add(Wire.create(from, to));
+      } catch (NumberFormatException e) {
+        logger.warn("Ignoring wire with invalid coordinates in clipboard data");
+      }
+    }
+    for (final var compElt : XmlIterator.forChildElements(root, "comp")) {
+      try {
+        comps.add(XmlCircuitReader.getComponent(compElt, context, false, true));
+      } catch (XmlReaderException e) {
+        unresolved.add(compElt.getAttribute("name"));
+      } catch (RuntimeException e) {
+        // Some components don't expect invalid attribute values, still read the other ones.
+        logger.warn("Ignoring component with invalid clipboard data", e);
+        unresolved.add(compElt.getAttribute("name"));
+      }
+    }
+    return comps;
   }
 
   LogisimFile readLibrary(InputStream is, Project proj) throws IOException, SAXException {

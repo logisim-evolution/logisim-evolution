@@ -106,7 +106,7 @@ public class LayoutEditHandler extends EditHandler
 
     final var proj = frame.getProject();
     final var sel = frame.getCanvas().getSelection();
-    proj.doAction(SelectionActions.copy(sel));
+    SelectionActions.copy(proj, sel);
   }
 
   @Override
@@ -174,12 +174,9 @@ public class LayoutEditHandler extends EditHandler
       return;
     }
 
-    if (!Clipboard.isEmpty()) {
-      final var action = SelectionActions.pasteMaybe(proj, sel);
-      if (action != null) {
-        proj.doAction(action);
-        return;
-      }
+    final var action = SelectionActions.pasteMaybe(proj, sel);
+    if (action != null) {
+      proj.doAction(action);
     }
   }
 
