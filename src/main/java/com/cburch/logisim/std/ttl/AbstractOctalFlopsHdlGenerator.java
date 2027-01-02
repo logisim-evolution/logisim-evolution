@@ -22,9 +22,9 @@ public class AbstractOctalFlopsHdlGenerator extends AbstractHdlGeneratorFactory 
   public AbstractOctalFlopsHdlGenerator(boolean hasClockEnable) {
     super();
     myWires
-        .addWire("state", 8)
+        .addRegister("state", 8)
         .addWire("enable", 1)
-        .addWire("next", 8);
+        .addWire("nextState", 8);
     if (hasClockEnable)
       myPorts
           .add(Port.INPUT, "nCLR", 1, HdlPorts.PULL_UP)
@@ -61,41 +61,41 @@ public class AbstractOctalFlopsHdlGenerator extends AbstractHdlGeneratorFactory 
     if (Hdl.isVhdl()) {
       contents.empty().addVhdlKeywords()
           .add("""
-            enable <= {{tick}} {{and}} {{not}}(nCLKen);
-            next   <= D7&D6&D5&D4&D3&D2&D1&D0 {{when}} enable = '1' {{else}} state;
-            Q0     <= state(0);
-            Q1     <= state(1);
-            Q2     <= state(2);
-            Q3     <= state(3);
-            Q4     <= state(4);
-            Q5     <= state(5);
-            Q6     <= state(6);
-            Q7     <= state(7);
+            enable    <= {{tick}} {{and}} {{not}}(nCLKen);
+            nextState <= D7&D6&D5&D4&D3&D2&D1&D0 {{when}} enable = '1' {{else}} state;
+            Q0        <= state(0);
+            Q1        <= state(1);
+            Q2        <= state(2);
+            Q3        <= state(3);
+            Q4        <= state(4);
+            Q5        <= state(5);
+            Q6        <= state(6);
+            Q7        <= state(7);
 
             dffs : {{process}}({{CLK}}, nCLR) {{is}}
                {{begin}}
                   {{if}} (nCLR = '0') {{then}} state <= ({{others}} => '0');
-                  {{elsif}} (rising_edge({{CLK}})) {{then}} state <= next;
+                  {{elsif}} (rising_edge({{CLK}})) {{then}} state <= nextState;
                   {{end}} {{if}};
                {{end}} {{process}} dffs;
               """);
     } else {
       contents.add("""
-          assign enable = {{tick}} & ~nCLKen;
-          assign next   = enable ? {D7, D6, D5, D4, D3, D2, D1, D0} : state;
-          assign Q0     = state[0];
-          assign Q1     = state[1];
-          assign Q2     = state[2];
-          assign Q3     = state[3];
-          assign Q4     = state[4];
-          assign Q5     = state[5];
-          assign Q6     = state[6];
-          assign Q7     = state[7];
+          assign enable    = {{tick}} & ~nCLKen;
+          assign nextState = enable ? {D7, D6, D5, D4, D3, D2, D1, D0} : state;
+          assign Q0        = state[0];
+          assign Q1        = state[1];
+          assign Q2        = state[2];
+          assign Q3        = state[3];
+          assign Q4        = state[4];
+          assign Q5        = state[5];
+          assign Q6        = state[6];
+          assign Q7        = state[7];
 
           always @(posedge {{CLK}} or negedge nCLR)
           begin
              if (~nCLR) state <= 0;
-             else state <= next;
+             else state <= nextState;
           end
           """);
     }

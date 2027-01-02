@@ -22,7 +22,7 @@ public class Ttl74165HdlGenerator extends AbstractHdlGeneratorFactory {
   public Ttl74165HdlGenerator() {
     super();
     myWires
-        .addWire("curState", 8)
+        .addRegister("curState", 8)
         .addWire("nextState", 8)
         .addWire("parData", 8)
         .addWire("enable", 1);
@@ -39,8 +39,8 @@ public class Ttl74165HdlGenerator extends AbstractHdlGeneratorFactory {
         .add(Port.INPUT, "P5", 1, 3)
         .add(Port.INPUT, "P6", 1, 4)
         .add(Port.INPUT, "P7", 1, 5)
-        .add(Port.OUTPUT, "Q7", 1, 6)
-        .add(Port.OUTPUT, "Q7n", 1, 7);
+        .add(Port.OUTPUT, "Q7", 1, 7)
+        .add(Port.OUTPUT, "Q7n", 1, 6);
   }
 
   @Override
@@ -56,8 +56,8 @@ public class Ttl74165HdlGenerator extends AbstractHdlGeneratorFactory {
           enable  <= {{not}}(CKIh) {{and}} {{Tick}};
           parData <= P0&P1&P2&P3&P4&P5&P6&P7;
 
-          nextState <= curState {{when}} enable = '0' {{else}}
-                       parData {{when}} SHnLD = '0' {{else}}
+          nextState <= parData {{when}} SHnLD = '0' {{else}}
+                       curState {{when}} enable = '0' {{else}}
                        SER&curState(7 DOWNTO 1);
 
           dffs : {{process}}({{CK}}) {{is}}
@@ -70,11 +70,11 @@ public class Ttl74165HdlGenerator extends AbstractHdlGeneratorFactory {
       contents.add("""
           assign Q7        = curState[0];
           assign Q7n       = ~curState[0];
-          assign enable    = ~CKIh & {{tick}};
+          assign enable    = ~CKIh & {{Tick}};
           assign parData   = {P0, P1, P2, P3, P4, P5, P6, P7};
           assign nextState = SHnLD == 0 ? parData :
                              enable == 0 ? curState : {SER, curState[7:1]};
-          always @(posedge {{CLK}})
+          always @(posedge {{CK}})
           begin
              curState = nextState;
           end
